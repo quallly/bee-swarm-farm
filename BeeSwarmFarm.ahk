@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 5.1.0
+;@Ahk2Exe-SetVersion 5.2.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "5.1.0"
+VERSION := "5.2.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -325,11 +325,11 @@ Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
 fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
-statusText := "Ready", ui := 0, routeWin := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
+grow := 1, statusText := "Ready", ui := 0, routeWin := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", ""
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", "", "anim", 1
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -351,6 +351,7 @@ BuildUI()
 SetHotkeys()
 OnExit Quit
 SetTimer Tick, 500
+SetTimer Ambient, 40
 StartUpdater()
 
 ; ==================== updates ====================
@@ -640,6 +641,13 @@ class Canvas {
             this.Pen(edge, 1, (p) => DllCall("gdiplus\GdipDrawPath", "Ptr", this.g, "Ptr", p, "Ptr", path))
         DllCall("gdiplus\GdipDeletePath", "Ptr", path)
     }
+    ; Only draw inside this box. Nothing given = everywhere again
+    Clip(x := 0, y := 0, w := 0, h := 0) {
+        if (w)
+            DllCall("gdiplus\GdipSetClipRect", "Ptr", this.g, "Float", x, "Float", y, "Float", w, "Float", h, "Int", 0)
+        else
+            DllCall("gdiplus\GdipResetClip", "Ptr", this.g)
+    }
     Dot(x, y, r, col) => this.Brush(col, (b) => DllCall("gdiplus\GdipFillEllipse", "Ptr", this.g, "Ptr", b, "Float", x - r, "Float", y - r, "Float", r * 2, "Float", r * 2))
     static Points(pts) {
         buf := Buffer(pts.Length * 8)
@@ -689,6 +697,112 @@ class Canvas {
     }
 }
 
+; Runs small movements. step gets 0 to 1, slowing down at the end. Starting one with the same name replaces the old one
+class Anim {
+    static jobs := Map(), going := false
+    static Run(id, ms, step, done := 0) {
+        if (!opt["anim"] || !ui || A_TickCount < Anim.readyAt) {
+            Anim.jobs.Has(id) ? Anim.jobs.Delete(id) : 0
+            try step(1)
+            done ? done() : 0
+            return
+        }
+        Anim.jobs[id] := {at: A_TickCount, ms: ms, step: step, done: done}
+        if (!Anim.going)
+            Anim.going := true, SetTimer(AnimTick, 15)
+    }
+    static readyAt := A_TickCount + 1500
+}
+AnimTick() {
+    static busyNow := false
+    if (busyNow)
+        return
+    busyNow := true
+    for id, job in Anim.jobs.Clone() {
+        t := Min(1, (A_TickCount - job.at) / job.ms)
+        if (t >= 1 && Anim.jobs.Has(id) && Anim.jobs[id] = job)
+            Anim.jobs.Delete(id)
+        step := job.step, done := job.done
+        try step(1 - (1 - t) ** 3)       ; the window it belongs to may have closed
+        if (t >= 1 && done)
+            try done()
+    }
+    busyNow := false
+    if (!Anim.jobs.Count)
+        Anim.going := false, SetTimer(AnimTick, 0)
+}
+; Where a switch's knob is on its way across, 0 to 1
+SwitchAt(me, on) {
+    to := on ? 1 : 0
+    if (!me.HasProp("sw"))
+        me.sw := to, me.swTo := to
+    if (me.swTo != to) {
+        me.swTo := to, from := me.sw
+        SetTimer(() => Anim.Run("sw" me.ctl.Hwnd, 190, (t) => (me.sw := from + (to - from) * t, me.Paint())), -1)
+    }
+    return me.sw
+}
+; A picture of part of the window that fades away, so whatever changed underneath fades in. One window, used every time
+class Fader {
+    static win := 0, dc := 0, bmp := 0, was := 0, place := [0, 0, 1, 1]
+    static Over(x, y, w, h, ms) {
+        if (!opt["anim"] || !ui || !WinActive(ui) || WinGetMinMax(ui) = -1)
+            return
+        k := A_ScreenDPI / 96, x := Round(x * k), y := Round(y * k), w := Round(w * k), h := Round(h * k)
+        if (!Fader.win) {
+            Fader.win := Gui("+Owner" ui.Hwnd " -Caption +ToolWindow -DPIScale +E0x08080020")      ; see-through to clicks, never takes the focus
+            Fader.win.BackColor := Hex(SHADE.bg)
+        }
+        Fader.Hide()
+        sdc := DllCall("GetDC", "Ptr", ui.Hwnd, "Ptr")
+        Fader.dc := DllCall("CreateCompatibleDC", "Ptr", sdc, "Ptr"), Fader.bmp := DllCall("CreateCompatibleBitmap", "Ptr", sdc, "Int", w, "Int", h, "Ptr")
+        Fader.was := DllCall("SelectObject", "Ptr", Fader.dc, "Ptr", Fader.bmp, "Ptr")
+        DllCall("BitBlt", "Ptr", Fader.dc, "Int", 0, "Int", 0, "Int", w, "Int", h, "Ptr", sdc, "Int", x, "Int", y, "UInt", 0xCC0020)
+        DllCall("ReleaseDC", "Ptr", ui.Hwnd, "Ptr", sdc)
+        pt := Buffer(8, 0), DllCall("ClientToScreen", "Ptr", ui.Hwnd, "Ptr", pt)
+        Fader.place := [NumGet(pt, 0, "Int") + x, NumGet(pt, 4, "Int") + y, w, h]
+        Fader.See(255)
+        DllCall("SetWindowPos", "Ptr", Fader.win.Hwnd, "Ptr", 0, "Int", Fader.place[1], "Int", Fader.place[2], "Int", w, "Int", h, "UInt", 0x50)     ; show it without taking the focus
+        Anim.Run("fade", ms, (t) => Fader.See(Round(255 * (1 - t))), (*) => Fader.Hide())
+    }
+    ; Sets the picture and how solid it is in one go
+    static See(much) {
+        size := Buffer(8), NumPut("Int", Fader.place[3], "Int", Fader.place[4], size), from := Buffer(8, 0)
+        DllCall("UpdateLayeredWindow", "Ptr", Fader.win.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", size, "Ptr", Fader.dc, "Ptr", from, "UInt", 0, "UInt*", much << 16, "UInt", 2)
+    }
+    static Hide() {
+        if (!Fader.dc)
+            return
+        DllCall("ShowWindow", "Ptr", Fader.win.Hwnd, "Int", 0)
+        DllCall("SelectObject", "Ptr", Fader.dc, "Ptr", Fader.was), DllCall("DeleteDC", "Ptr", Fader.dc), DllCall("DeleteObject", "Ptr", Fader.bmp)
+        Fader.dc := 0
+    }
+}
+; Things that keep moving: the Home page picture, the bee, the light sliding over Start
+Ambient() {
+    static slowAt := 0, wasRunning := false
+    if (!opt["anim"] || !ui || WinGetMinMax(ui) = -1 || !DllCall("IsWindowVisible", "Ptr", ui.Hwnd))
+        return
+    front := WinActive(ui) ? true : false
+    if (!front) {       ; while the game's in front, only a slow Home page
+        if (!running || curPage != "Home" || A_TickCount - slowAt < 220)
+            return
+        slowAt := A_TickCount
+    }
+    if (curPage = "Home")
+        c["hero"].Paint()
+    if (!front)
+        return
+    if (!running && Sheen() >= 0)
+        c["start"].Paint()
+    if (running && !paused)
+        c["status"].Paint()
+}
+; 0 to 1 while the light crosses the Start button, every 5 seconds. -1 in between
+Sheen() {
+    t := Mod(A_TickCount, 5000)
+    return t < 1000 ? t / 950 : -1
+}
 ; Which of the theme's colours this is
 ShadeName(col) {
     for id in ["bg", "side", "card", "text", "muted", "honey", "red", "raised", "dim"]
@@ -701,7 +815,7 @@ class Widget {
     static all := Map(), hot := 0
     __New(owner, x, y, w, h, draw, click := 0, back := -1) {
         this.w := w, this.h := h, this.draw := draw, this.onClick := click, this.hover := false, this.on := true
-        this.back := ShadeName(back < 0 ? SHADE.bg : back), this.owner := owner
+        this.back := ShadeName(back < 0 ? SHADE.bg : back), this.owner := owner, this.pic := 0, this.glow := 0, this.press := 0
         this.ctl := owner.AddText("x" x " y" y " w" w " h" h " +0x400000E")     ; shows a bitmap, doesn't paint over neighbours
         if (click) {
             this.ctl.OnEvent("Click", ObjBindMethod(this, "Clicked"))
@@ -713,14 +827,33 @@ class Widget {
     Paint() {
         cv := Canvas(this.w, this.h, SHADE.%this.back%)
         this.draw.Call(cv, this)
-        new := cv.Done()
+        if (this.pic) {     ; draw over the picture it already has, which doesn't flicker
+            DllCall("gdiplus\GdipFlush", "Ptr", cv.g, "Int", 1)
+            dc := DllCall("GetDC", "Ptr", this.ctl.Hwnd, "Ptr")
+            DllCall("BitBlt", "Ptr", dc, "Int", 0, "Int", 0, "Int", cv.pw, "Int", cv.ph, "Ptr", cv.dc, "Int", 0, "Int", 0, "UInt", 0xCC0020)
+            DllCall("ReleaseDC", "Ptr", this.ctl.Hwnd, "Ptr", dc)
+            mdc := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr"), was := DllCall("SelectObject", "Ptr", mdc, "Ptr", this.pic, "Ptr")
+            DllCall("BitBlt", "Ptr", mdc, "Int", 0, "Int", 0, "Int", cv.pw, "Int", cv.ph, "Ptr", cv.dc, "Int", 0, "Int", 0, "UInt", 0xCC0020)
+            DllCall("SelectObject", "Ptr", mdc, "Ptr", was), DllCall("DeleteDC", "Ptr", mdc)
+            DllCall("DeleteObject", "Ptr", cv.Done())
+            return
+        }
+        this.pic := new := cv.Done()
         old := SendMessage(0x172, 0, new, this.ctl)
         if (old && old != new)
             DllCall("DeleteObject", "Ptr", old)
     }
+    ; Fades the highlight in or out
+    Light(on) {
+        this.hover := on
+        from := this.glow, to := on ? 1 : 0
+        Anim.Run("light" this.ctl.Hwnd, on ? 110 : 190, (t) => (this.glow := from + (to - from) * t, this.Paint()))
+    }
     Clicked(*) {
         if (!this.on)
             return
+        if (this is PushButton)
+            Anim.Run("press" this.ctl.Hwnd, 200, (t) => (this.press := 1 - t, this.Paint()))
         pt := Buffer(8), DllCall("GetCursorPos", "Ptr", pt), DllCall("ScreenToClient", "Ptr", this.ctl.Hwnd, "Ptr", pt)
         k := A_ScreenDPI / 96
         this.onClick.Call(this, NumGet(pt, 0, "Int") / k, NumGet(pt, 4, "Int") / k)
@@ -734,12 +867,10 @@ class Widget {
         if (now = Widget.hot)
             return
         was := Widget.hot, Widget.hot := now
-        if (was) {
-            was.hover := false
-            try was.Paint()
-        }
+        if (was)
+            was.Light(false)
         if (now) {
-            now.hover := true, now.Paint()
+            now.Light(true)
             SetTimer(WatchMouse, 120)
         }
     }
@@ -771,8 +902,8 @@ WatchMouse() {
         h := 0
     if (!Widget.hot || h = Widget.hot.ctl.Hwnd)
         return
-    was := Widget.hot, Widget.hot := 0, was.hover := false
-    try was.Paint()
+    was := Widget.hot, Widget.hot := 0
+    was.Light(false)
     SetTimer(WatchMouse, 0)
 }
 
@@ -795,14 +926,21 @@ class PushButton extends Widget {
             this.kind := kind, this.Paint()
     }
     Look(cv, me) {
-        hot := this.hover
+        g := this.glow
         switch this.kind {
-            case "main": fill := hot ? SHADE.honeyHot : SHADE.honey, ink := SHADE.ink
-            case "danger": fill := Blend(SHADE.card, SHADE.red, hot ? 0.3 : 0.17), ink := SHADE.red
-            case "quiet": fill := hot ? SHADE.raised : -1, ink := hot ? SHADE.text : SHADE.muted
-            default: fill := hot ? SHADE.hover : SHADE.raised, ink := SHADE.text
+            case "main": fill := Blend(SHADE.honey, SHADE.honeyHot, g), ink := SHADE.ink
+            case "danger": fill := Blend(SHADE.card, SHADE.red, 0.17 + 0.13 * g), ink := SHADE.red
+            case "quiet": fill := g ? Blend(SHADE.%this.back%, SHADE.raised, g) : -1, ink := Blend(SHADE.muted, SHADE.text, g)
+            default: fill := Blend(SHADE.raised, SHADE.hover, g), ink := SHADE.text
         }
-        cv.Box(0, 0, this.w, this.h, 8, fill)
+        sink := 2.5 * this.press       ; sinks in when you click it
+        cv.Box(sink, sink, this.w - 2 * sink, this.h - 2 * sink, 8, fill)
+        if (this.kind = "main" && this.w > 200 && opt["anim"] && (at := Sheen()) >= 0 && !running) {
+            x := -60 + at * (this.w + 120)
+            for q in [[26, 0.13], [13, 0.2]]
+                cv.Clip(5, 1, this.w - 10, this.h - 2), cv.Poly([[x - q[1] + 9, 0], [x + q[1] + 9, 0], [x + q[1] - 9, this.h], [x - q[1] - 9, this.h]], Blend(fill, 0xFFFFFF, q[2]))
+            cv.Clip()
+        }
         cv.Text(this.label, 4, 0, this.w - 8, this.h - 1, this.h > 36 ? 15 : 13, ink, this.kind = "main" || this.h > 36, 1)
     }
 }
@@ -823,12 +961,15 @@ class Switch2 extends Widget {
     Look(cv, me) {
         if (this.label != "")
             cv.Text(this.label, 0, 0, this.w - 46, 27, 13, this.hover ? SHADE.honeyHot : SHADE.text)
-        DrawSwitch(cv, this.w - 38, 4, this.val)
+        DrawSwitch(cv, this.w - 38, 4, this.val, SwitchAt(this, this.val))
     }
 }
-DrawSwitch(cv, x, y, on) {
-    cv.Box(x, y, 36, 20, 10, on ? SHADE.green : SHADE.off)
-    cv.Dot(on ? x + 26 : x + 10, y + 10, 7, on || SHADE.light ? 0xFFFFFF : Blend(SHADE.off, SHADE.text, 0.6))
+DrawSwitch(cv, x, y, on, at := -1) {
+    if (at < 0)
+        at := on ? 1 : 0
+    cv.Box(x, y, 36, 20, 10, Blend(SHADE.off, SHADE.green, at))
+    sq := 2.4 * 4 * at * (1 - at)       ; stretches a little on the way across
+    cv.Box(x + 3 + 16 * at - sq, y + 3, 14 + 2 * sq, 14, 7, at > 0.5 || SHADE.light ? 0xFFFFFF : Blend(SHADE.off, SHADE.text, 0.6))
 }
 Label(owner, x, y, w, h, t, size := 13, col := -1, bold := false, align := 0, back := -1, wrap := false) {
     id := ShadeName(col < 0 ? SHADE.text : col)
@@ -853,8 +994,8 @@ class Stepper {
         this.parts := [this.minus, this.edit, this.plus]
     }
     Look(dir, cv, me) {
-        cv.Box(dir < 0 ? 0 : -10, 0, 38, 28, 8, me.hover ? SHADE.hover : SHADE.raised)
-        ink := me.hover ? SHADE.honey : SHADE.muted
+        cv.Box(dir < 0 ? 0 : -10, 0, 38, 28, 8, Blend(SHADE.raised, SHADE.hover, me.glow))
+        ink := Blend(SHADE.muted, SHADE.honey, me.glow)
         cv.Line([[10, 14], [18, 14]], ink)
         if (dir > 0)
             cv.Line([[14, 10], [14, 18]], ink)
@@ -908,7 +1049,7 @@ class Picker extends Widget {
         super.__New(owner, x, y, w, 28, ObjBindMethod(this, "Look"), ObjBindMethod(this, "Drop"), back)
     }
     Look(cv, me) {
-        cv.Box(0, 0, this.w, 28, 8, this.hover ? SHADE.hover : SHADE.raised)
+        cv.Box(0, 0, this.w, 28, 8, Blend(SHADE.raised, SHADE.hover, this.glow))
         cv.Text(this.Text, 10, 0, this.w - 32, 27, 13, this.on ? SHADE.text : SHADE.muted)
         x := this.w - 17
         cv.Line([[x - 4, 12], [x, 16], [x + 4, 12]], this.hover ? SHADE.honey : SHADE.muted)
@@ -1021,6 +1162,8 @@ OpenPage(name) {
     global curPage
     if (name = curPage)
         return
+    if (curPage != "")
+        Fader.Over(178, 0, 762, 592, 230)
     if (name = "Home")
         PaintHome()
     SendMessage(0xB, 0, 0, ui)
@@ -1033,6 +1176,19 @@ OpenPage(name) {
     if (was != "")
         c["nav"][was].Paint()
     c["nav"][name].Paint()
+    if (name = "Home" || name = "Results")
+        CountUp()
+}
+; Numbers and graphs grow from nothing when you open their page
+CountUp() {
+    global grow := 0
+    ids := curPage = "Home" ? ["htiles", "hgraph"] : ["rbig", "rnums", "rfields"]
+    Anim.Run("grow", 800, GrowStep)
+    GrowStep(t) {
+        global grow := t
+        for id in ids
+            c[id].Paint()
+    }
 }
 
 DrawLogo(cv, me) {
@@ -1064,7 +1220,9 @@ PickedFields() {
 }
 DrawHero(cv, me) {
     cv.Box(0, 0, 724, 148, 14, SHADE.card)
-    DrawArt(cv, 508, 0, 208, 148)
+    cv.Clip(1, 3, 722, 142)
+    DrawArt(cv, 440, 0, 284, 148, opt["anim"] ? A_TickCount / 1000 : 12.4)
+    cv.Clip()
     big := paused ? "Paused" : recording ? "Recording your route" : running ? statusText : "Ready to farm"
     cv.Text(big, 24, 18, 484, 36, StrLen(big) > 34 ? 18 : 25, SHADE.text, true)
     on := PickedFields()
@@ -1076,11 +1234,40 @@ DrawHero(cv, me) {
         t := on.Length = 1 ? on[1].name " is switched on. Press Start when you're in the game." : on.Length " fields switched on. Press Start when you're in the game."
     cv.Text(t, 24, 54, 484, 22, 13, SHADE.muted)
     bag := running ? Max(0, bagLast) : 0
+    me.bag := me.HasProp("bag") && opt["anim"] ? me.bag + (bag - me.bag) * 0.12 : bag       ; glides to the new amount
     cv.Text("Bag", 24, 98, 40, 22, 13, SHADE.muted)
-    cv.Box(62, 101, 400, 16, 8, SHADE.raised)
-    if (bag > 1)
-        cv.Box(62, 101, Max(16, 4 * bag), 16, 8, bag >= opt["bagPct"] ? SHADE.red : SHADE.honey)
-    cv.Text(running ? bag "%" : "-", 472, 98, 50, 22, 13, SHADE.text, true)
+    cv.Box(62, 101, 340, 16, 8, SHADE.raised)
+    if (me.bag > 1) {
+        full := Max(16, 3.4 * me.bag), tone := bag >= opt["bagPct"] ? SHADE.red : SHADE.honey
+        cv.Box(62, 101, full, 16, 8, tone)
+        if (opt["anim"]) {
+            x := 62 + Mod(A_TickCount / 9, full + 90) - 45
+            cv.Clip(66, 102, Max(1, full - 8), 14)
+            cv.Poly([[x - 12, 101], [x + 14, 101], [x + 4, 117], [x - 22, 117]], Blend(tone, 0xFFFFFF, 0.28))
+            cv.Clip()
+        }
+    }
+    cv.Text(running ? bag "%" : "-", 412, 98, 50, 22, 13, SHADE.text, true)
+    ; the bee follows the end of the bag bar while it farms, and wanders about when it's waiting
+    if (opt["anim"]) {
+        t := A_TickCount / 1000
+        if (running && !paused)
+            bx := 66 + Max(16, 3.4 * me.bag) + 5 * Sin(t * 1.7), by := 91 + 4 * Sin(t * 3.1), left := false
+        else
+            bx := 590 + 74 * Sin(t * 0.62), by := 74 + 26 * Sin(t * 1.24) + 4 * Sin(t * 3.3), left := Cos(t * 0.62) < 0
+        DrawFlyingBee(cv, bx, by, left, paused ? 0 : t)
+    }
+}
+DrawFlyingBee(cv, x, y, left, t) {
+    d := left ? -1 : 1, flap := Abs(Sin(t * 26))
+    ink := 0x2B2118, wing := Blend(SHADE.card, 0xFFFFFF, SHADE.light ? 0.2 : 0.75)
+    cv.Line([[x + d * 11, y - 5], [x + d * 15, y - 11]], SHADE.light ? ink : SHADE.muted, 1.4), cv.Dot(x + d * 15, y - 11, 1.7, SHADE.light ? ink : SHADE.muted)
+    for q in [-3.5, 3]
+        cv.Poly([[x + q, y - 6], [x + q - d * 7, y - 9 - 11 * flap], [x + q - d * 1, y - 12 - 9 * flap], [x + q + d * 4, y - 8]], wing, SHADE.light ? SHADE.muted : -1, 1)
+    cv.Poly([[x - d * 12, y - 2], [x - d * 17, y], [x - d * 12, y + 2]], ink)
+    cv.Box(x - 13, y - 8, 26, 16, 8, 0xFFC93C)
+    cv.Box(x - d * 5 - 2, y - 7.6, 4.2, 15.2, 1, ink), cv.Box(x + d * 2 - 2, y - 8, 4.2, 16, 1, ink)
+    cv.Dot(x + d * 8.4, y - 1.6, 1.9, ink)
 }
 ; k = 0 gives a, k = 1 gives b
 Blend(a, b, k) {
@@ -1090,7 +1277,7 @@ Blend(a, b, k) {
 DrawHomeTiles(cv, me) {
     went := ses ? A_TickCount - ses.began - ses.idle - (ses.pausedAt ? A_TickCount - ses.pausedAt : 0) : 0
     known := ses && ses.now >= 0
-    list := [["Honey this session", known ? "+" Short(ses.made) : "-", true], ["Honey an hour", known && went > 60000 ? Short(ses.made / went * 3600000) : "-", false]
+    list := [["Honey this session", known ? "+" Short(ses.made * grow) : "-", true], ["Honey an hour", known && went > 60000 ? Short(ses.made / went * 3600000 * grow) : "-", false]
         , ["Hive trips", ses ? ses.trips : "-", false], ["Your speed", ses ? "x" Round(speedSeen, 1) : "-", false]]
     for i, d in list {
         x := (i - 1) * 183.5
@@ -1117,7 +1304,7 @@ DrawHoneyGraph(cv, me) {
     }
     pts := []
     for q in track
-        pts.Push([18 + q[1] / long * 372, 280 - q[2] / most * 180])
+        pts.Push([18 + q[1] / long * 372, 280 - q[2] / most * 180 * grow])
     under := pts.Clone(), under.Push([pts[pts.Length][1], 280]), under.InsertAt(1, [18, 280])
     cv.Poly(under, Blend(SHADE.card, SHADE.honey, 0.16))
     cv.Line(pts, SHADE.honey, 2.4)
@@ -1169,6 +1356,7 @@ ThemeColours(t) {
     return m
 }
 SetTheme(name) {
+    Fader.Over(0, 0, 940, 656, 420)
     SetOpt("theme", name)
     UseTheme()
     DarkApp()
@@ -1199,7 +1387,9 @@ class Recolour {
 ; --- Themes
 BuildThemes() {
     NewPage("Themes", "Click one to use it. " THEMES.Length " to pick from.")
+
     On(PushButton(ui, 790, 12, 130, 34, "Surprise me", "plain", RandomTheme))
+    c["anim"] := On(Switch2(ui, 620, 15, 150, "Animations", opt["anim"], (v) => SetOpt("anim", v)))
     c["tchip"] := []
     for i, t in THEMES
         c["tchip"].Push(On(Widget(ui, 196 + Mod(i - 1, 4) * 182.6, 82 + (i - 1) // 4 * 55.6, 176, 50, DrawTheme.Bind(i), PickTheme.Bind(i))))
@@ -1207,7 +1397,7 @@ BuildThemes() {
 ; Each one is drawn in its own colours, like a tiny copy of the app
 DrawTheme(i, cv, me) {
     t := THEMES[i], m := ThemeColours(t), mine := t.name = ThemeNow().name
-    cv.Box(0, 0, 176, 50, 10, mine ? SHADE.text : me.hover ? SHADE.muted : SHADE.line)
+    cv.Box(0, 0, 176, 50, 10, mine ? SHADE.text : Blend(SHADE.line, SHADE.muted, me.glow))
     e := mine ? 2.5 : 1
     cv.Box(e, e, 176 - 2 * e, 50 - 2 * e, 9, m.bg)
     cv.Box(e, e, 34, 50 - 2 * e, 9, m.side)
@@ -1227,45 +1417,55 @@ RandomTheme() {
     SetTheme(t.name)
 }
 ; The picture on the right of the Home page. k fades it out towards the middle
-DrawArt(cv, x0, y0, w, h) {
-    tone(k) => Blend(SHADE.card, SHADE.honey, k)
-    rnd(n) => Mod(Abs(Sin(n * 12.9898) * 43758.5453), 1)       ; the same "random" numbers every time
+DrawArt(cv, x0, y0, w, h, T) {
+    ; brighter towards the right, so it stays out of the way of the words
+    Tone(x, k) => Blend(SHADE.card, SHADE.honey, k * Clamp((x - x0) / w, 0.06, 1))
+    Rnd(n) => Mod(Abs(Sin(n * 12.9898) * 43758.5453), 1)       ; the same "random" numbers every time
+    Turned(x, y, r, a) => [x + r * Cos(a), y + r * Sin(a)]
     switch SHADE.art {
         case "hex":
-            Loop 5 {
+            Loop 8 {
                 cl := A_Index - 1
                 Loop 5 {
-                    hy := y0 + (A_Index - 1) * 45 + (Mod(cl, 2) ? 22 : 0) - 8
-                    if (hy >= y0 + 24 && hy <= y0 + h - 24)
-                        cv.Hexagon(x0 + w - 28 - cl * 39, hy, 21, tone((0.4 - cl * 0.075) * (Mod(cl + A_Index, 3) ? 1 : 0.5)))
+                    hx := x0 + w - 24 - cl * 39, hy := y0 + (A_Index - 1) * 45 + (Mod(cl, 2) ? 22 : 0) - 8
+                    wave := 0.5 + 0.5 * Sin(T * 1.5 + cl * 0.8 - A_Index * 0.9)
+                    cv.Hexagon(hx, hy, 19 + 2 * wave, Tone(hx, 0.12 + 0.34 * wave))
                 }
             }
         case "flowers":
-            for q in [[178, 38, 17, 0.5], [128, 92, 20, 0.36], [186, 108, 13, 0.42], [76, 44, 14, 0.24], [58, 112, 11, 0.16]] {
+            Loop 9 {
+                n := A_Index, x := x0 + 26 + (n - 1) * (w - 40) / 8, y := y0 + 28 + 92 * Rnd(n + 4) + 4 * Sin(T * 0.9 + n), q := 11 + 10 * Rnd(n + 20), a := 0.35 * Sin(T * 0.7 + n * 1.7)
                 Loop 5
-                    cv.Dot(x0 + q[1] + q[3] * 0.72 * Cos((A_Index * 72 - 90) * 0.0174533), y0 + q[2] + q[3] * 0.72 * Sin((A_Index * 72 - 90) * 0.0174533), q[3] * 0.52, tone(q[4]))
-                cv.Dot(x0 + q[1], y0 + q[2], q[3] * 0.42, tone(q[4] * 0.45))
+                    pt := Turned(x, y, q * 0.72, a + (A_Index * 72 - 90) * 0.0174533), cv.Dot(pt[1], pt[2], q * 0.52, Tone(x, 0.52))
+                cv.Dot(x, y, q * 0.42, Tone(x, 0.24))
             }
         case "bubbles":
-            for q in [[176, 40, 25, 0.42], [120, 88, 31, 0.3], [184, 108, 17, 0.36], [70, 40, 16, 0.2], [52, 110, 11, 0.16], [112, 26, 9, 0.28], [150, 128, 8, 0.4]]
-                cv.Dot(x0 + q[1], y0 + q[2], q[3], tone(q[4])), cv.Dot(x0 + q[1] - q[3] * 0.32, y0 + q[2] - q[3] * 0.34, q[3] * 0.2, tone(Min(0.8, q[4] * 1.8)))
+            Loop 15 {
+                n := A_Index, q := 5 + 20 * Rnd(n + 7) ** 1.6, span := h + 2 * q
+                x := x0 + 12 + Rnd(n) * (w - 28) + 6 * Sin(T * 0.8 + n * 2), y := y0 + h + q - Mod(T * (9 + 16 * Rnd(n + 31)) + Rnd(n + 60) * span, span)
+                cv.Dot(x, y, q, Tone(x, 0.24 + 0.2 * Rnd(n + 44))), cv.Dot(x - q * 0.32, y - q * 0.34, q * 0.2, Tone(x, 0.75))
+            }
         case "stripes":
-            Loop 7
-                bh := h * (0.3 + 0.62 * rnd(A_Index + 3)), cv.Box(x0 + 22 + (A_Index - 1) * 27, y0 + h - 14 - Min(bh, h - 28), 15, Min(bh, h - 28), 7.5, tone(0.1 + A_Index * 0.055))
+            Loop 13
+                x := x0 + 8 + (A_Index - 1) * 21.5, bh := (h - 28) * (0.22 + 0.74 * (0.5 + 0.5 * Sin(T * (1.1 + 0.9 * Rnd(A_Index)) + A_Index * 1.3))), cv.Box(x, y0 + h - 14 - bh, 13, bh, 6.5, Tone(x, 0.5))
         case "stars":
-            Loop 26 {
-                sx := x0 + 8 + rnd(A_Index) * (w - 24), sy := y0 + 12 + rnd(A_Index + 50) * (h - 26), q := 1.2 + 4.6 * rnd(A_Index + 90) ** 2, k := 0.2 + 0.55 * (sx - x0) / w
-                cv.Poly([[sx, sy - q * 1.9], [sx + q * 0.5, sy - q * 0.5], [sx + q * 1.9, sy], [sx + q * 0.5, sy + q * 0.5], [sx, sy + q * 1.9], [sx - q * 0.5, sy + q * 0.5], [sx - q * 1.9, sy], [sx - q * 0.5, sy - q * 0.5]], tone(k))
+            Loop 34 {
+                n := A_Index, x := x0 + w - Mod(Rnd(n) * w + T * (2 + 5 * Rnd(n + 12)), w), y := y0 + 8 + Rnd(n + 50) * (h - 16)
+                q := (1 + 4.6 * Rnd(n + 90) ** 2) * (0.75 + 0.25 * Sin(T * (1.4 + 2 * Rnd(n + 5)) + n))
+                cv.Poly([[x, y - q * 2], [x + q * 0.5, y - q * 0.5], [x + q * 2, y], [x + q * 0.5, y + q * 0.5], [x, y + q * 2], [x - q * 0.5, y + q * 0.5], [x - q * 2, y], [x - q * 0.5, y - q * 0.5]], Tone(x, 0.45 + 0.4 * Sin(T * 2 + n * 1.9)))
             }
         case "snow":
-            for q in [[172, 46, 24, 0.6], [108, 92, 19, 0.42], [180, 112, 14, 0.5], [60, 44, 13, 0.28], [44, 108, 9, 0.2]]
-                Loop 3 {
-                    a := (A_Index * 60 - 30) * 0.0174533, ax := q[3] * Cos(a), ay := q[3] * Sin(a)
-                    cv.Line([[x0 + q[1] - ax, y0 + q[2] - ay], [x0 + q[1] + ax, y0 + q[2] + ay]], tone(q[4]), 2)
-                    for e in [-1, 1]
-                        for z in [-0.6, 0.6]
-                            cv.Line([[x0 + q[1] + e * ax * 0.55, y0 + q[2] + e * ay * 0.55], [x0 + q[1] + e * (ax * 0.55 + q[3] * 0.32 * Cos(a + z)), y0 + q[2] + e * (ay * 0.55 + q[3] * 0.32 * Sin(a + z))]], tone(q[4]), 1.6)
+            Loop 12 {
+                n := A_Index, q := 5 + 14 * Rnd(n + 7) ** 1.5, span := h + 2 * q
+                x := x0 + 10 + Rnd(n) * (w - 24) + 9 * Sin(T * 0.6 + n * 2), y := y0 - q + Mod(T * (8 + 13 * Rnd(n + 31)) + Rnd(n + 60) * span, span), spin := T * 0.35 * (Mod(n, 2) ? 1 : -1) + n
+                tint := Tone(x, 0.62)
+                Loop 6 {
+                    a := spin + A_Index * 1.0472, tip := Turned(x, y, q, a)
+                    cv.Line([[x, y], tip], tint, q > 11 ? 1.9 : 1.4)
+                    if (q > 8)
+                        base := Turned(x, y, q * 0.55, a), cv.Line([Turned(base[1], base[2], q * 0.32, a + 0.7), base, Turned(base[1], base[2], q * 0.32, a - 0.7)], tint, 1.4)
                 }
+            }
     }
 }
 
@@ -1284,7 +1484,7 @@ HasBee(name) => InStr("|" opt["myBees"] "|", "|" name "|") ? true : false
 DrawBee(i, cv, me) {
     b := BEES[i], mine := HasBee(b.name)
     tint := b.col = "r" ? 0xE05A4E : b.col = "b" ? 0x5A9BF0 : 0xE9DFC4
-    cv.Box(0, 0, 140, 38, 9, me.hover ? SHADE.hover : mine ? SHADE.raised : SHADE.card, mine ? SHADE.honey : -1)
+    cv.Box(0, 0, 140, 38, 9, Blend(mine ? SHADE.raised : SHADE.card, SHADE.hover, me.glow), mine ? SHADE.honey : -1)
     cv.Hexagon(18, 19, 9.5, mine ? tint : Blend(SHADE.card, tint, 0.35))
     if (mine)
         cv.Line([[14, 19], [17, 22.5], [22.5, 15.5]], b.col = "w" ? 0x3A3020 : 0xFFFFFF, 2)
@@ -1368,12 +1568,12 @@ TokenLoops(st, at) {
 }
 DrawNav(name, cv, me) {
     here := name = curPage
-    if (here || me.hover)
-        cv.Box(10, 1, 156, 31, 8, here ? SHADE.raised : Blend(SHADE.side, SHADE.text, 0.05))
+    if (here || me.glow)
+        cv.Box(10, 1, 156, 31, 8, here ? SHADE.raised : Blend(SHADE.side, SHADE.text, 0.06 * me.glow))
     if (here)
         cv.Box(10, 8, 3, 17, 1.5, SHADE.honey)
-    DrawIcon(cv, name, 30, 16.5, here ? SHADE.honey : SHADE.muted)
-    cv.Text(name, 50, 0, 114, 32, 14, here ? SHADE.text : SHADE.muted, here)
+    DrawIcon(cv, name, 30 + (here ? 0 : 2 * me.glow), 16.5, here ? SHADE.honey : Blend(SHADE.muted, SHADE.honey, me.glow * 0.8))
+    cv.Text(name, 50 + (here ? 0 : 3 * me.glow), 0, 114, 32, 14, here ? SHADE.text : SHADE.muted, here)
 }
 ; Little line drawings for the menu, about 16 across, centred on x, y
 DrawIcon(cv, name, x, y, col2) {
@@ -1415,6 +1615,10 @@ DrawIcon(cv, name, x, y, col2) {
 DrawStatus(cv, me) {
     light := paused ? SHADE.honey : running ? SHADE.green : SHADE.off
     cv.Box(10, 6, 156, 142, 10, SHADE.card)
+    if (running && !paused && opt["anim"]) {      ; a ring that spreads out
+        t := Mod(A_TickCount, 1600) / 1600
+        cv.Dot(27, 26, 5 + 6 * t, Blend(SHADE.card, light, 0.55 * (1 - t)))
+    }
     cv.Dot(27, 26, 5, light)
     cv.Text(paused ? "Paused" : recording ? "Recording" : running ? "Running" : "Not running", 40, 14, 120, 24, 13, SHADE.text, true)
     cv.Text(statusText, 22, 42, 136, 74, 12, SHADE.muted, false, 0, true)
@@ -1476,7 +1680,7 @@ DrawHives(cv, me) {
     cv.Text("Your hive, as you face them", 0, 0, 232, 18, 12, SHADE.muted)
     Loop 6 {
         n := 7 - A_Index, x := 17 + (A_Index - 1) * 31, mine := opt["hive"] = n
-        cv.Hexagon(x, 42, 16, mine ? SHADE.honey : me.hover ? SHADE.hover : SHADE.raised)
+        cv.Hexagon(x, 42, 16, mine ? SHADE.honey : Blend(SHADE.raised, SHADE.hover, me.glow))
         cv.Text(n, x - 15, 31, 30, 22, 13, mine ? SHADE.ink : SHADE.muted, mine, 1)
     }
     cv.Text("cannon", 190, 31, 44, 21, 11, SHADE.muted)
@@ -1489,14 +1693,14 @@ PickHive(me, x, y) {
 }
 DrawFieldChip(i, cv, me) {
     f := fields[i], here := i = selField
-    cv.Box(0, 0, 196, 46, 10, me.hover ? SHADE.hover : here ? SHADE.raised : SHADE.card, here ? SHADE.honey : -1)
+    cv.Box(0, 0, 196, 46, 10, Blend(here ? SHADE.raised : SHADE.card, SHADE.hover, me.glow), here ? SHADE.honey : -1)
     DrawFlower(cv, 20, 23, FLOWERS[f.name], !f.on)
     cv.Text(f.name, 37, 5, 116, 20, 13, f.on ? SHADE.text : SHADE.muted, f.on)
     if (EnoughBees(f.name))
         cv.Text(ByText(f) ", " f.mins " min", 37, 23, 116, 17, 11, SHADE.muted)
     else
         cv.Text("Needs " BEESNEEDED[f.name] " bees", 37, 23, 116, 17, 11, SHADE.red)
-    DrawSwitch(cv, 152, 13, f.on)
+    DrawSwitch(cv, 152, 13, f.on, SwitchAt(me, f.on))
 }
 ClickField(i, me, x, y) {
     global selField
@@ -1644,10 +1848,10 @@ BuildStops() {
 }
 DrawStopChip(i, cv, me) {
     j := jobs[i], here := i = selJob, ready := HasRoute("stop", j.name)
-    cv.Box(0, 0, 196, 46, 10, me.hover ? SHADE.hover : here ? SHADE.raised : SHADE.card, here ? SHADE.honey : -1)
+    cv.Box(0, 0, 196, 46, 10, Blend(here ? SHADE.raised : SHADE.card, SHADE.hover, me.glow), here ? SHADE.honey : -1)
     cv.Text(j.name, 14, 5, 138, 20, 12, j.on ? SHADE.text : SHADE.muted, j.on)
     cv.Text(ready ? "Every " j.mins " min" : "No route yet", 14, 23, 136, 17, 11, ready ? SHADE.muted : Blend(SHADE.card, SHADE.honey, SHADE.light ? 0.85 : 0.6))
-    DrawSwitch(cv, 152, 13, j.on)
+    DrawSwitch(cv, 152, 13, j.on, SwitchAt(me, j.on))
 }
 ClickStop(i, me, x, y) {
     global selJob
@@ -1801,6 +2005,7 @@ ShowResults() {
 SeeSession(i, *) {
     global seeing := i
     ShowResults()
+    CountUp()
 }
 Seen() => seeing <= history.Length ? history[seeing] : 0
 DrawWhy(cv, me) {
@@ -1818,13 +2023,13 @@ DrawHoneyMade(cv, me) {
         cv.Text("The honey bar at the top of the game was covered.", 18, 86, 424, 22, 12, SHADE.muted)
         return
     }
-    cv.Text("+" Commas(h.made), 18, 34, 424, 48, 36, SHADE.honey, true)
+    cv.Text("+" Commas(h.made * grow), 18, 34, 424, 48, 36, SHADE.honey, true)
     cv.Text("You had " Commas(h.from) " and now have " Commas(h.now) (h.bag > 0 ? ".  Bag still " h.bag "% full" : ""), 18, 86, 432, 22, 12, SHADE.muted)
 }
 DrawNumbers(cv, me) {
     h := Seen()
     hours := h ? h.ms / 3600000 : 0
-    list := [["Time", h ? LongTime(h.ms) : "-"], ["Honey an hour", h && h.now >= 0 && h.ms >= 60000 ? Short(h.made / hours) : "-"]
+    list := [["Time", h ? LongTime(h.ms) : "-"], ["Honey an hour", h && h.now >= 0 && h.ms >= 60000 ? Short(h.made / hours * grow) : "-"]
         , ["Hive trips", h ? h.trips : "-"], ["Deaths", h ? h.deaths : "-"]]
     for i, d in list {
         x := (i - 1) * 117
@@ -1854,7 +2059,7 @@ DrawByField(cv, me) {
             cv.Text("+" Short(f.honey), 262, y, 96, 26, 13, SHADE.honey, true, 2)
         cv.Text(LongTime(f.ms), 366, y, 76, 26, 13, SHADE.text, false, 2)
         cv.Box(46, y + 27, 396, 5, 2.5, SHADE.raised)
-        wide := 396 * (byHoney ? f.honey : f.ms) / most
+        wide := 396 * (byHoney ? f.honey : f.ms) / most * grow
         if (wide >= 5)
             cv.Box(46, y + 27, wide, 5, 2.5, SHADE.honey)
     }
