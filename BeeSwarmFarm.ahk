@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 5.2.0
+;@Ahk2Exe-SetVersion 5.2.1
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "5.2.0"
+VERSION := "5.2.1"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -707,17 +707,16 @@ class Anim {
             done ? done() : 0
             return
         }
+        held := Critical("On")
         Anim.jobs[id] := {at: A_TickCount, ms: ms, step: step, done: done}
         if (!Anim.going)
             Anim.going := true, SetTimer(AnimTick, 15)
+        Critical held
     }
     static readyAt := A_TickCount + 1500
 }
 AnimTick() {
-    static busyNow := false
-    if (busyNow)
-        return
-    busyNow := true
+    Critical        ; nothing may start in the middle of this, or it would be left hanging until that finished
     for id, job in Anim.jobs.Clone() {
         t := Min(1, (A_TickCount - job.at) / job.ms)
         if (t >= 1 && Anim.jobs.Has(id) && Anim.jobs[id] = job)
@@ -727,7 +726,6 @@ AnimTick() {
         if (t >= 1 && done)
             try done()
     }
-    busyNow := false
     if (!Anim.jobs.Count)
         Anim.going := false, SetTimer(AnimTick, 0)
 }
@@ -773,13 +771,15 @@ class Fader {
     static Hide() {
         if (!Fader.dc)
             return
-        DllCall("ShowWindow", "Ptr", Fader.win.Hwnd, "Int", 0)
+        Fader.See(0)        ; see-through and off the screen, which is quicker than hiding it
+        DllCall("SetWindowPos", "Ptr", Fader.win.Hwnd, "Ptr", 0, "Int", -32000, "Int", -32000, "Int", 0, "Int", 0, "UInt", 0x15)
         DllCall("SelectObject", "Ptr", Fader.dc, "Ptr", Fader.was), DllCall("DeleteDC", "Ptr", Fader.dc), DllCall("DeleteObject", "Ptr", Fader.bmp)
         Fader.dc := 0
     }
 }
 ; Things that keep moving: the Home page picture, the bee, the light sliding over Start
 Ambient() {
+    Critical
     static slowAt := 0, wasRunning := false
     if (!opt["anim"] || !ui || WinGetMinMax(ui) = -1 || !DllCall("IsWindowVisible", "Ptr", ui.Hwnd))
         return
@@ -1234,7 +1234,8 @@ DrawHero(cv, me) {
         t := on.Length = 1 ? on[1].name " is switched on. Press Start when you're in the game." : on.Length " fields switched on. Press Start when you're in the game."
     cv.Text(t, 24, 54, 484, 22, 13, SHADE.muted)
     bag := running ? Max(0, bagLast) : 0
-    me.bag := me.HasProp("bag") && opt["anim"] ? me.bag + (bag - me.bag) * 0.12 : bag       ; glides to the new amount
+    since := me.HasProp("bagAt") ? A_TickCount - me.bagAt : 9999, me.bagAt := A_TickCount
+    me.bag := me.HasProp("bag") && opt["anim"] ? me.bag + (bag - me.bag) * (1 - Exp(-since / 300)) : bag       ; glides to the new amount
     cv.Text("Bag", 24, 98, 40, 22, 13, SHADE.muted)
     cv.Box(62, 101, 340, 16, 8, SHADE.raised)
     if (me.bag > 1) {
@@ -2169,6 +2170,7 @@ Status(t, log := true) {
     Tick()
 }
 Tick() {
+    Critical        ; so farming never starts on top of this and freezes it
     static seen := ""
     t := (paused ? "Paused - " : "") statusText (running && startedAt ? "   " RunTime() : "")
     if (seen != t running recording) {
@@ -2429,6 +2431,7 @@ MakeHoney() {
     began := A_TickCount, last := began, seen := false, lowest := 101, dropAt := began, first := BagPercent(), bag := first
     while (Alive()) {
         took := A_TickCount - began, bag := opt["bagFull"] ? BagPercent() : -1
+        global bagLast := Max(0, bag)
         if (bag > 0)
             seen := true, last := A_TickCount
         if (bag > 0 && bag < lowest)

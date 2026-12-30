@@ -1,5 +1,5 @@
-5.2.0
-4d5109273b23f5bbe30bef0ca839484003eb3b17b8a3dafd1488e458370d0628
-febb58fa6fbafbb2c5267545a147a5e9fa9a5bb195a051b1a18c8d37145e46a6
+5.2.1
+3d3209565490b2be6767f9e0c8f9350ab52ba314c04b809317db00c3f6c9ef8d
+2865f9775af1a4af8990c4fe113db1bdb31beb0bb4dfb784dccbf13f758306c1
 - Animations: moving backgrounds for every theme, a flying bee, sliding switches and smooth fades
 - Turn them off on the Themes page if you want
