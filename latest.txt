@@ -1,5 +1,6 @@
-4.3.0
-f3286fed0026c66146ce59dbf99627f48c0fc13284c5e6ceb06c629ff7818399
-4aa100754d336706adeebdd28af2c6934ca29a7ea0eb1bcf48c3492e1e727f2c
-- Choose how far apart your sprinklers go (Hotbar page)
-- Blue dots on the field map show where they'll be placed
+4.4.0
+9c97e6fa6a86e7bcbedb8dd9a27fe670217a55383aacda1e2e28d3aff3893f07
+4e006e2411205297bb7ada54593fb7509200e5c876ec06b8ede7c38beaeb6fe3
+- Turns Shift Lock off by itself, so it doesn't spin around at the start
+- Finds your hive better and looks around less
+- Set how many bees you have (Options page)

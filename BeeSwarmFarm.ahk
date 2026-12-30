@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 4.3.0
+;@Ahk2Exe-SetVersion 4.4.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "4.3.0"
+VERSION := "4.4.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -170,6 +170,38 @@ POLLENPROMPT := ["...........................##########....."
     , "#......#......#............#.............#"]
 UsesCannon(name) => InStr(AUTOPATHS[name], " C ")
 
+; The Shift Lock padlock in the bottom left corner of the game
+LOCKICON := [".........+#######+........."
+    , ".......+###########+......."
+    , ".....+####+++#+++####+....."
+    , "....+###+....+....+###+...."
+    , "...+##+.............+##+..."
+    , "..+##+...............+##+.."
+    , "..##+.......++........+##.."
+    , ".+##......+#####.......##+."
+    , ".##+......###+###......+##."
+    , "+##......+#+...+#+......##+"
+    , "##+......##.....##......+##"
+    , "##+....+###########+....+##"
+    , "##+....#############....+##"
+    , "###+...##.........##...+###"
+    , "##+....##.........##....+##"
+    , "##+....##.........##....+##"
+    , "##+....##.........##....+##"
+    , "+##....##.........##....##+"
+    , ".##+...#############...+##."
+    , ".+##...+###########+...##+."
+    , "..##+.................+##.."
+    , "..+##+...............+##+.."
+    , "...+##+.............+##+..."
+    , "....+###+....+....+###+...."
+    , ".....+####+++#+++####+....."
+    , ".......+###########+......."
+    , ".........+#######+........."]
+; Bees you need to get into each field. Fields not in here are open to everyone
+BEESNEEDED := Map("Strawberry", 5, "Spider", 5, "Bamboo", 5, "Pineapple Patch", 10, "Stump", 10, "Cactus", 15, "Pumpkin Patch", 15
+    , "Pine Tree Forest", 15, "Rose", 15, "Mountain Top", 25, "Coconut", 35, "Pepper Patch", 35)
+
 ; ---------- look ----------
 ; Colours: warm charcoal, honey for anything you can act on, green for on
 SHADE := {bg: 0x191713, side: 0x12100D, card: 0x24211B, raised: 0x322E26, line: 0x3D382E, hover: 0x3E392F
@@ -203,7 +235,7 @@ statusText := "Ready", ui := 0, routeWin := 0, ses := 0, update := {state: "", v
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -984,7 +1016,10 @@ DrawFieldChip(i, cv, me) {
     cv.Box(0, 0, 196, 46, 10, me.hover ? SHADE.hover : here ? SHADE.raised : SHADE.card, here ? SHADE.honey : -1)
     DrawFlower(cv, 20, 23, FLOWERS[f.name], !f.on)
     cv.Text(f.name, 37, 5, 116, 20, 13, f.on ? SHADE.text : SHADE.muted, f.on)
-    cv.Text(ByText(f) ", " f.mins " min", 37, 23, 116, 17, 11, SHADE.muted)
+    if (EnoughBees(f.name))
+        cv.Text(ByText(f) ", " f.mins " min", 37, 23, 116, 17, 11, SHADE.muted)
+    else
+        cv.Text("Needs " BEESNEEDED[f.name] " bees", 37, 23, 116, 17, 11, SHADE.red)
     DrawSwitch(cv, 152, 13, f.on)
 }
 ClickField(i, me, x, y) {
@@ -1050,6 +1085,7 @@ SetOpt(key, v) {
     SaveSoon()
 }
 GoNames(name) => [UsesCannon(name) ? "Cannon + glider" : "Auto walk", "My own route", "I'm standing there"]
+EnoughBees(name) => !BEESNEEDED.Has(name) || opt["bees"] >= BEESNEEDED[name]
 ByText(f) => f.go = 1 ? (UsesCannon(f.name) ? "Cannon" : "Auto walk") : f.go = 3 ? "Stay there" : HasRoute("field", f.name) ? "My route" : "No route yet"
 FillFields() {
     for chip in c["fchip"]
@@ -1209,22 +1245,23 @@ BuildOptions() {
     k := SHADE.card
     x := 0, w := 0, y := 0
     Begin2(cx, cy, cw) => (x := cx + 14, y := cy + 36, w := cw - 28)
-    Flick(key, t, short := 0) => (c[key] := On(Switch2(ui, x, y, w - short, t, opt[key], (v) => (SetOpt(key, v), key = "bg" ? c["fmap"].Paint() : 0), k)), y += 31)
+    Flick(key, t, short := 0) => (c[key] := On(Switch2(ui, x, y, w - short, t, opt[key], (v) => (SetOpt(key, v), key = "bg" ? c["fmap"].Paint() : 0), k)), y += 29)
     Both(key, t, nkey, lo, hi, step := 1) => (c[nkey] := On(Stepper(ui, x + w - 142, y, 96, opt[nkey], lo, hi, (v) => SetOpt(nkey, v), step, 0, k)), On(Label(ui, x, y, w - 146, 28, t, 13, -1, false, 0, k))
-        , c[key] := On(Switch2(ui, x + w - 40, y, 40, "", opt[key], (v) => SetOpt(key, v), k)), y += 31)
-    Count(key, t, lo, hi, step := 1) => (On(Label(ui, x, y, w - 116, 28, t, 13, -1, false, 0, k)), c[key] := On(Stepper(ui, x + w - 112, y, 112, opt[key], lo, hi, (v) => SetOpt(key, v), step, 0, k)), y += 31)
-    Choice(key, t, list) => (On(Label(ui, x, y, w - 156, 28, t, 13, -1, false, 0, k)), c[key] := On(Picker(ui, x + w - 152, y, 152, list, Clamp(opt[key], 1, list.Length), (p) => SetOpt(key, p.Value), k)), y += 31)
+        , c[key] := On(Switch2(ui, x + w - 40, y, 40, "", opt[key], (v) => SetOpt(key, v), k)), y += 29)
+    Count(key, t, lo, hi, step := 1) => (On(Label(ui, x, y, w - 116, 28, t, 13, -1, false, 0, k)), c[key] := On(Stepper(ui, x + w - 112, y, 112, opt[key], lo, hi, (v) => (SetOpt(key, v), key = "bees" ? FillFields() : 0), step, 0, k)), y += 29)
+    Choice(key, t, list) => (On(Label(ui, x, y, w - 156, 28, t, 13, -1, false, 0, k)), c[key] := On(Picker(ui, x + w - 152, y, 152, list, Clamp(opt[key], 1, list.Length), (p) => SetOpt(key, p.Value), k)), y += 29)
 
     Begin2(196, 78, 356)
+    Count("bees", "How many bees you have", 1, 50)
     Flick("convert", "Make honey between fields")
     Both("bagFull", "Go when bag is this % full", "bagPct", 50, 100, 5)
     Flick("walkHome", "Walk to the hive, don't reset")
-    Flick("diedBack", "Go back to the field if I die")
     Count("convertSecs", "Honey seconds if unsure", 1, 3600, 10)
+    Flick("diedBack", "Go back to the field if I die")
     Count("respawnSecs", "Seconds to respawn", 3, 60)
-    On(Card(ui, 196, 78, 356, 230, "Hive"))
+    On(Card(ui, 196, 78, 356, 246, "Hive"))
 
-    Begin2(196, 318, 356)
+    Begin2(196, 332, 356)
     Both("stopOn", "Stop after this many hours", "stopHours", 1, 72)
     Flick("closeRoblox", "Close Roblox when the time is up")
     Flick("bg", "Background mode (stand still, see Help)")
@@ -1232,7 +1269,7 @@ BuildOptions() {
     Flick("overlay", "Show status in the corner of the screen")
     Flick("beep", "Beep on start and stop")
     Flick("results", "Show my results when it stops")
-    On(Card(ui, 196, 318, 356, 261, "Running"))
+    On(Card(ui, 196, 332, 356, 246, "Running"))
 
     Begin2(564, 78, 356)
     Choice("click", "Collecting", CLICKMODES)
@@ -1242,9 +1279,9 @@ BuildOptions() {
     Both("jump", "Jump every few seconds", "jumpSecs", 2, 3600)
     Both("recentre", "Reset to the middle (mins)", "recentreMins", 1, 120)
     Count("speed", "My own routes: speed %", 50, 200, 5)
-    On(Card(ui, 564, 78, 356, 261, "In the field"))
+    On(Card(ui, 564, 78, 356, 246, "In the field"))
 
-    Begin2(564, 349, 356)
+    Begin2(564, 332, 356)
     keyList := []
     Loop 12
         keyList.Push("F" A_Index)
@@ -1252,10 +1289,10 @@ BuildOptions() {
         On(Label(ui, x, y, 180, 28, d[2], 13, -1, false, 0, k))
         c[d[1]] := On(Picker(ui, x + w - 90, y, 90, keyList, 1, KeyChanged.Bind(d[1]), k))
         c[d[1]].Text := opt[d[1]]
-        y += 31
+        y += 29
     }
-    On(Card(ui, 564, 349, 356, 168, "Keys"))
-    On(PushButton(ui, 564, 524, 356, 26, "Reset all settings", "quiet", ResetSettings))
+    On(Card(ui, 564, 332, 356, 160, "Keys"))
+    On(PushButton(ui, 564, 508, 356, 30, "Reset all settings", "quiet", ResetSettings))
 }
 
 ; --- Results
@@ -1527,16 +1564,18 @@ DoStart() {
     }
     if (busy)
         return
-    picked := []
+    picked := [], tooFew := ""
     for f in fields
-        if (f.on)
+        if (f.on && EnoughBees(f.name))
             picked.Push(f)
+        else if (f.on)
+            tooFew .= (tooFew = "" ? "" : ", ") f.name
     stops := []
     for j in jobs
         if (j.on)
             stops.Push(j)
     if (!picked.Length && !stops.Length)
-        return Alert("Tick at least one field first.")
+        return Alert(tooFew != "" ? "You need more bees for: " tooFew ".`n`nPick another field, or change how many bees you have on the Options page." : "Switch on at least one field first.")
     if (!WinExist(ROBLOX))
         return Alert("Open Bee Swarm Simulator first.")
     ; One field set to "I'm standing there": farm on the spot
@@ -1555,6 +1594,8 @@ DoStart() {
         if (missing != "")
             return Alert("These need a route first. Build or record one, or set the field back to the automatic way:`n" missing)
     }
+    if (tooFew != "")
+        LogLine("Leaving out fields that need more bees: " tooFew)
     running := true
     SetTimer(RunMain.Bind(picked, stops, stay), -1)
 }
@@ -1687,6 +1728,8 @@ RunStops(stops) {
     }
 }
 MakeHoney() {
+    if (!running)
+        return
     ses.trips += 1
     Status("Making honey")
     Tap(KEYS["e"])
@@ -2558,6 +2601,8 @@ ToHive() {
     Grab()
     Status("Going to hive", false)
     ReleaseAll()
+    WaitActive()
+    ShiftLockOff()
     if (camTurns) {     ; put the camera back how it was
         Turn("sc033", camTurns)
         camTurns := 0
@@ -2908,25 +2953,117 @@ FaceHive() {
     if (opt["facing"] = 3)
         return true
     if (opt["facing"] = 1) {
-        found := false
-        Loop 4 {
-            if (!Hold(300))
-                return false
-            if (SeesHive()) {
-                found := true
-                break
-            }
-            Turn("sc034", 2)
-            camTurns += 2
-        }
-        if (!found) {
-            failWhy := "couldn't see your hive"
+        if (!LookForHive())
             return false
-        }
     }
     Turn("sc034", 4)
     camTurns := Mod(camTurns + 4, 8)
     return Hold(300)
+}
+; Turns until the hive is behind you. Looks as you are, then tilted down, then zoomed out. If it still can't see
+; it but you're standing on your hive, it uses the way that worked last time
+LookForHive() {
+    global camTurns, failWhy
+    static savedPics := false
+    TurnMore(n) {
+        Turn("sc034", n)
+        camTurns := Mod(camTurns + n, 8)
+    }
+    if (camTurns = 0 && opt["hiveTurn"] > 0)
+        TurnMore(opt["hiveTurn"])
+    for try2 in ["as is", "down", "out"] {
+        if (try2 = "down")
+            Turn("sc151", 1)
+        else if (try2 = "out")
+            Turn("sc018", 5)
+        found := false
+        Loop 4 {
+            if (!Hold(300))
+                break
+            if (found := SeesHive())
+                break
+            TurnMore(2)
+        }
+        if (try2 = "down")
+            Turn("sc149", 1)
+        if (found) {
+            if (opt["hiveTurn"] != camTurns)
+                SetOpt("hiveTurn", camTurns)
+            LogLine("  found the hive: turned " camTurns ", " try2)
+            return true
+        }
+        if (!running || !Active())
+            return false
+    }
+    home := SeesOwnHive()
+    LogLine("  can't see the hive. On your own hive: " (home ? "yes" : "no") ", Shift Lock: " (ShiftLockOn() ? "on" : "off"))
+    if (!savedPics) {
+        savedPics := true
+        Loop 4 {
+            WinGetClientPos &x, &y, &w, &h, ROBLOX
+            SavePicture(x, y, w, h, "hive look " A_Index)
+            TurnMore(2)
+            if (!Hold(300))
+                return false
+        }
+    }
+    if (home && opt["hiveTurn"] >= 0) {
+        TurnMore(Mod(opt["hiveTurn"] - camTurns + 8, 8))
+        return true
+    }
+    failWhy := home ? "couldn't see your hive" : "didn't come back at your hive, so check you've claimed one"
+    return false
+}
+; ==================== Shift Lock ====================
+; With Shift Lock on the mouse spins the camera, so nothing lines up. Its padlock is blue when it's on
+ShiftLockOn() {
+    try
+        WinGetClientPos &x, &y, , &h, ROBLOX
+    catch
+        return false
+    size := LOCKICON.Length, wide := size + 6, dots := CopyScreen(x + 11, y + h - 46, wide, wide)
+    Loop 7 {
+        dy := A_Index - 1
+        Loop 7 {
+            dx := A_Index - 1, on := 0, lines := 0, gapOn := 0, gaps := 0
+            for yy, row in LOCKICON
+                Loop Parse, row {
+                    if (A_LoopField = "+")
+                        continue
+                    p := NumGet(dots, ((yy - 1 + dy) * wide + A_Index - 1 + dx) * 4, "UInt")
+                    blue := (p & 255) > 150 && (p & 255) - (p >> 16 & 255) > 70 && (p & 255) - (p >> 8 & 255) > 15
+                    if (A_LoopField = "#")
+                        lines += 1, on += blue
+                    else
+                        gaps += 1, gapOn += blue
+                }
+            if (on > lines * 0.75 && gapOn < gaps * 0.4)
+                return true
+        }
+    }
+    return false
+}
+ShiftLockOff() {
+    Loop 2 {
+        if (!running || !Active() || !ShiftLockOn())
+            return
+        LogLine("  Shift Lock was on, turning it off")
+        Tap("sc02A")
+        Wait(400)
+    }
+}
+; Pixels of part of the screen, 4 bytes each
+CopyScreen(x, y, w, h) {
+    bi := Buffer(40, 0), out := Buffer(w * h * 4, 0)
+    NumPut("UInt", 40, "Int", w, "Int", -h, "UShort", 1, "UShort", 32, bi)
+    sdc := DllCall("GetDC", "Ptr", 0, "Ptr"), dc := DllCall("CreateCompatibleDC", "Ptr", sdc, "Ptr")
+    bmp := DllCall("CreateDIBSection", "Ptr", sdc, "Ptr", bi, "UInt", 0, "Ptr*", &bits := 0, "Ptr", 0, "UInt", 0, "Ptr")
+    old := DllCall("SelectObject", "Ptr", dc, "Ptr", bmp, "Ptr")
+    DllCall("BitBlt", "Ptr", dc, "Int", 0, "Int", 0, "Int", w, "Int", h, "Ptr", sdc, "Int", x, "Int", y, "UInt", 0xCC0020)
+    DllCall("RtlMoveMemory", "Ptr", out, "Ptr", bits, "UPtr", w * h * 4)
+    DllCall("SelectObject", "Ptr", dc, "Ptr", old), DllCall("DeleteObject", "Ptr", bmp)
+    DllCall("DeleteDC", "Ptr", dc), DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
+    return out
 }
 SeesHive() {
     WinGetClientPos &x, &y, &w, &h, ROBLOX
@@ -3139,7 +3276,11 @@ Don't want it popping up? Turn off Show my results on the Options page.
 IF THE CANNON DOESN'T WORK
 "Couldn't see your hive": on the Options page, change Finding the hive to Always turn around. If it then walks the wrong way, use Don't turn.
 "Couldn't find the cannon": check your hive slot and movement speed. Keep the Roblox window uncovered and big.
-Turn Shift Lock off.
+It turns Shift Lock off by itself.
+"Didn't come back at your hive": claim a hive in the game first, then click its number at the top of the Fields page.
+
+HOW MANY BEES
+Set it on the Options page. Fields you don't have enough bees for say so and get left out.
 
 OWN ROUTE TIPS
 - Don't turn the camera while recording.
