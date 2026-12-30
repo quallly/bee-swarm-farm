@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 4.2.1
+;@Ahk2Exe-SetVersion 4.3.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "4.2.1"
+VERSION := "4.3.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -201,7 +201,7 @@ fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
 statusText := "Ready", ui := 0, routeWin := 0, ses := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
-DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1
+DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
     , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
@@ -1035,6 +1035,11 @@ DrawFieldMap(cv, me) {
         pts := [[x0 + w / 2, y0 + h / 2]]
     if (pts.Length > 1 && f.pat != 8)
         cv.Line(pts, SHADE.honey, 1.8)
+    if (f.spr && opt["sprSlot"] && opt["sprCount"] > 1)
+        for spot in SprinklerSpots(f.name) {
+            sx := x0 + (size[1] / 2 + spot[1]) * k, sy := y0 + (size[2] / 2 - spot[2]) * k
+            cv.Dot(sx, sy, 6, SHADE.ink), cv.Dot(sx, sy, 4.5, 0x5FC8F5)
+        }
     cv.Dot(x0 + w / 2, y0 + h / 2, 5, 0xFFFFFF)
     cv.Dot(x0 + w / 2, y0 + h / 2, 3, SHADE.ink)
 }
@@ -1170,8 +1175,10 @@ BuildHotbar() {
     c["sprSlot"] := On(Stepper(ui, 806, 126, 100, opt["sprSlot"], 0, 7, SprEdited.Bind("sprSlot"), 1, 0, k))
     On(Label(ui, 686, 162, 110, 28, "How many", 13, -1, false, 0, k))
     c["sprCount"] := On(Stepper(ui, 806, 162, 100, opt["sprCount"], 1, 4, SprEdited.Bind("sprCount"), 1, 0, k))
-    On(Label(ui, 686, 202, 222, 76, "It's placed each time you reach a field, so leave its slot off on the left. Slot 0 means no sprinkler.", 12, SHADE.muted, false, 0, k, true))
-    On(Card(ui, 672, 84, 248, 204, "Sprinkler"))
+    On(Label(ui, 686, 198, 116, 28, "Flowers apart", 13, -1, false, 0, k))
+    c["sprApart"] := On(Stepper(ui, 806, 198, 100, opt["sprApart"], 1, 30, SprEdited.Bind("sprApart"), 1, 0, k))
+    On(Label(ui, 686, 236, 222, 120, "Placed each time you reach a field, so leave its slot off on the left. Slot 0 means no sprinkler.`n`nPlacing more than 1 needs a better sprinkler, like Silver Soakers for 2. The blue dots on the field map show where they go.", 12, SHADE.muted, false, 0, k, true))
+    On(Card(ui, 672, 84, 248, 280, "Sprinklers"))
 }
 DrawSlot(i, cv, me) {
     spr := opt["sprSlot"] = i, on := slots[i].mode > 1
@@ -1183,6 +1190,7 @@ SprEdited(key, v) {
     for part in pageParts["Hotbar"]
         if (part is Widget)
             part.Paint()
+    c["fmap"].Paint()
 }
 SlotEdited(*) {
     if (!c.Has("smins7"))
@@ -1772,7 +1780,7 @@ Farm(f, mins, again := false) {
     walkErr["x"] := 0, walkErr["y"] := 0
     Status("Farming " f.name)
     if (f.spr && opt["sprSlot"])
-        PlaceSprinklers()
+        PlaceSprinklers(f)
     for i, s in slots
         if (running && !again && s.mode = 3)
             PressSlot(i)
@@ -1845,18 +1853,38 @@ r := small * 1.414
     return s
 }
 
-PlaceSprinklers() {
-    n := opt["sprCount"]
-    PressSlot(opt["sprSlot"])
-    if (n < 2)
-        return
-    for i, d in ["a", "s", "d", "w"] {
-        Walk(d, 450)
-        if (i < n) {
-            Wait(300)
-            PressSlot(opt["sprSlot"])
-        }
+PlaceSprinklers(f) {
+    ; the walks here aren't part of the pattern, so it ends back in the middle where it started
+    x := 0, y := 0, placed := -9999
+    spots := SprinklerSpots(f.name)
+    for spot in spots {
+        SprinklerWalk(spot[1] - x, spot[2] - y)
+        x := spot[1], y := spot[2]
+        if (spots.Length > 1)
+            Wait(Max(300, 1150 - (A_TickCount - placed)))     ; they have a 1 second cooldown
+        PressSlot(opt["sprSlot"])
+        placed := A_TickCount
     }
+    SprinklerWalk(-x, -y)
+}
+; Flowers to the right and up. Negative goes the other way
+SprinklerWalk(right, up) {
+    if (right)
+        Walk(right > 0 ? "d" : "a", Tiles(Abs(right)))
+    if (up)
+        Walk(up > 0 ? "w" : "s", Tiles(Abs(up)))
+}
+; Where each sprinkler goes, in flowers from the middle of the field. Never closer to the edge than the field allows
+SprinklerSpots(name) {
+    n := opt["sprCount"], size := FIELDSIZE[name]
+    if (n < 2)
+        return [[0, 0]]
+    wide := Min(opt["sprApart"], size[1] * 0.7) / 2, tall := Min(opt["sprApart"], size[2] * 0.7) / 2
+    if (n = 2)      ; side by side along the longer way
+        return size[1] >= size[2] ? [[-wide, 0], [wide, 0]] : [[0, tall], [0, -tall]]
+    if (n = 3)
+        return [[-wide, -tall], [0, tall], [wide, -tall]]
+    return [[-wide, tall], [wide, tall], [wide, -tall], [-wide, -tall]]
 }
 
 FieldExtras() {

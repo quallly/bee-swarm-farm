@@ -1,4 +1,5 @@
-4.2.1
-a05665415ea53da0d00fe89b04f9abea2117072a238ab4847c9dc6bec873c219
-1243516f880a8fcdecb57665a70311c2ca196c22e59f292351693c9b7b67c5f8
-- The macro can now update itself
+4.3.0
+f3286fed0026c66146ce59dbf99627f48c0fc13284c5e6ceb06c629ff7818399
+4aa100754d336706adeebdd28af2c6934ca29a7ea0eb1bcf48c3492e1e727f2c
+- Choose how far apart your sprinklers go (Hotbar page)
+- Blue dots on the field map show where they'll be placed
