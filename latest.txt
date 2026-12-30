@@ -1,6 +1,7 @@
-4.4.0
-9c97e6fa6a86e7bcbedb8dd9a27fe670217a55383aacda1e2e28d3aff3893f07
-4e006e2411205297bb7ada54593fb7509200e5c876ec06b8ede7c38beaeb6fe3
-- Turns Shift Lock off by itself, so it doesn't spin around at the start
-- Finds your hive better and looks around less
-- Set how many bees you have (Options page)
+5.0.0
+9cbce8895be5162e5dfa360d8b181f2de3c1db561f7babe1b07b6d390fc80943
+0e026296dacb5e194b08e5eb324346e006167211e5975a41f4ef9dc856bebfc7
+- New Home page with live honey, speed and bag
+- My bees page: pick your bees and it loops back for their tokens
+- Notices if it's gone off the field and lines up again
+- New icons and 6 app colours to pick from

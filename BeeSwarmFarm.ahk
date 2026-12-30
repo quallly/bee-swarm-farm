@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 4.4.0
+;@Ahk2Exe-SetVersion 5.0.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "4.4.0"
+VERSION := "5.0.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -212,7 +212,7 @@ FLOWERS := Map("Sunflower", [0xFFD23F], "Dandelion", [0xF7F3E8], "Mushroom", [0x
     , "Strawberry", [0xE05A4E], "Spider", [0xF7F3E8], "Bamboo", [0x5A9BF0], "Pineapple Patch", [0xFFD23F], "Stump", [0x5A9BF0]
     , "Cactus", [0xE05A4E, 0x5A9BF0], "Pumpkin Patch", [0xF08C3A], "Pine Tree Forest", [0x5A9BF0], "Rose", [0xE05A4E]
     , "Mountain Top", [0xE05A4E, 0x5A9BF0], "Coconut", [0xF7F3E8], "Pepper Patch", [0xE05A4E])
-PAGES := ["Fields", "Extra stops", "Hotbar", "Options", "Results", "Log", "Help"]
+PAGES := ["Home", "Fields", "My bees", "Extra stops", "Hotbar", "Options", "Results", "Log", "Help"]
 
 
 ; What the numbers on the honey bar look like: 8 across, 12 down, then how wide each is for its height
@@ -227,15 +227,71 @@ HONEYDIGITS := Map("0", ["02AEEA101DFFFFD17FF44FF7BFA00AFBEF8008FEFF7007FFFF7007
     , "8", ["03BEFB402EFEEFE28FD11CF79FC009F84FF82DF308FFFF601BFDFFD2AF805EFBFF4008FFEF900BFD7FFEEFF606CFFC50", 0.677]
     , "9", ["04CFE9104FFFFFC0CFC14FF6FF600AFBEF7009FEBFE8AFFF3EFFFBFF015628FD00000DF91B539FF49FFFFF9018DFD600", 0.688])
 
+; Every bee: name, colour, how rare, the tokens it drops, and how many seconds the quickest one stays on the ground (0 = none).
+; From the Bee Swarm Simulator Wiki
+BEES := []
+Loop Parse, "Basic|w|Common||0`n"
+    . "Bomber|w|Rare|Buzz Bomb|4`n"
+    . "Brave|w|Rare||0`n"
+    . "Bumble|b|Rare|Blue Bomb|4`n"
+    . "Cool|b|Rare|Blue Boost|4`n"
+    . "Hasty|w|Rare|Haste|4`n"
+    . "Looker|w|Rare|Focus|4`n"
+    . "Rad|r|Rare|Red Boost|4`n"
+    . "Rascal|r|Rare|Red Bomb|4`n"
+    . "Stubborn|w|Rare|Pollen Mark|8`n"
+    . "Bubble|b|Epic|Blue Bomb|4`n"
+    . "Bucko|b|Epic|Blue Boost|4`n"
+    . "Commander|w|Epic|Focus, Buzz Bomb|4`n"
+    . "Demo|w|Epic|Buzz Bomb+|4`n"
+    . "Exhausted|w|Epic|Token Link, Buzz Bomb|4`n"
+    . "Fire|r|Epic|Red Bomb+|4`n"
+    . "Frosty|b|Epic|Blue Boost, Blue Bomb+|4`n"
+    . "Honey|w|Epic|Honey Gift, Honey Mark|8`n"
+    . "Rage|r|Epic|Token Link, Rage|4`n"
+    . "Riley|r|Epic|Red Boost|4`n"
+    . "Shocked|w|Epic|Haste, Token Link|4`n"
+    . "Baby|w|Legendary|Baby Love|8`n"
+    . "Carpenter|w|Legendary|Honey Mark+, Pollen Mark|8`n"
+    . "Demon|r|Legendary|Red Bomb, Red Bomb+|4`n"
+    . "Diamond|b|Legendary|Blue Boost, Honey Gift+|4`n"
+    . "Lion|w|Legendary|Buzz Bomb+|4`n"
+    . "Music|w|Legendary|Melody, Focus, Token Link|4`n"
+    . "Ninja|b|Legendary|Haste, Blue Bomb+|4`n"
+    . "Shy|r|Legendary|Red Boost, Red Bomb|4`n"
+    . "Buoyant|b|Mythic|Blue Bomb, Inflate Balloons|4`n"
+    . "Fuzzy|w|Mythic|Fuzz Bombs, Buzz Bomb+|4`n"
+    . "Precise|r|Mythic|Target Practice|8`n"
+    . "Spicy|r|Mythic|Inferno, Rage|4`n"
+    . "Tadpole|b|Mythic|Blue Boost, Summon Frog|4`n"
+    . "Vector|w|Mythic|Triangulate, Pollen Mark+|4`n"
+    . "Bear|w|Event|Bear Morph|0`n"
+    . "Cobalt|b|Event|Blue Pulse, Bomb Sync|12`n"
+    . "Crimson|r|Event|Red Pulse, Bomb Sync|12`n"
+    . "Digital|w|Event|Glitch, Mind Hack|12`n"
+    . "Festive|r|Event|Festive Gift, Red Bomb+|4`n"
+    . "Gummy|w|Event|Glob, Gumdrop Barrage|8`n"
+    . "Photon|w|Event|Haste, Beamstorm|4`n"
+    . "Puppy|w|Event|Puppy Love, Fetch|8`n"
+    . "Tabby|w|Event|Tabby Love, Scratch|12`n"
+    . "Vicious|b|Event|Blue Bomb+, Impale|4`n"
+    . "Windy|w|Event|White Boost, Rain Cloud|4", "`n" {
+    b := StrSplit(A_LoopField, "|")
+    BEES.Push({name: b[1], col: b[2], rare: b[3], drops: b[4], life: Integer(b[5])})
+}
+; The app's colour: name, normal, lit up, writing on top
+ACCENTS := [["Honey", 0xFFC233, 0xFFD36B, 0x2A1E00], ["Rose", 0xF27A6A, 0xFF9486, 0x330B05], ["Sky", 0x62B0F7, 0x86C4FF, 0x04203A]
+    , ["Clover", 0x6FCF80, 0x8FE09D, 0x06290D], ["Bubblegum", 0xF488BC, 0xFFA5CF, 0x3A0A22], ["Violet", 0xAE92F8, 0xC4AFFF, 0x1B0B45]]
+
 ; ---------- state ----------
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
 fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
-statusText := "Ready", ui := 0, routeWin := 0, ses := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
+statusText := "Ready", ui := 0, routeWin := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 1
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -244,6 +300,7 @@ CoordMode "Mouse", "Screen"
 CoordMode "ToolTip", "Screen"
 CoordMode "Pixel", "Screen"
 LoadAll()
+UseAccent()
 if (!opt["tuned"]) {     ; first run of this version: stop the timed resets and pull patterns in from the edges
     opt["tuned"] := 1, opt["recentre"] := 0
     for f in fields
@@ -874,16 +931,16 @@ BuildUI() {
 
     ; --- side menu
     ui.AddText("x0 y0 w0 h0")
-    Widget(ui, 0, 0, 176, 104, DrawLogo, 0, SHADE.side)
+    c["logo"] := Widget(ui, 0, 0, 176, 88, DrawLogo, 0, SHADE.side)
     c["nav"] := Map()
     for i, name in PAGES
-        c["nav"][name] := Widget(ui, 0, 104 + (i - 1) * 42, 176, 42, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
-    Widget(ui, 0, 398, 176, 16, (*) => 0, 0, SHADE.side)
+        c["nav"][name] := Widget(ui, 0, 88 + (i - 1) * 36, 176, 36, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
+    Widget(ui, 0, 412, 176, 4, (*) => 0, 0, SHADE.side)
     c["update"] := Widget(ui, 0, 414, 176, 82, DrawUpdate, ClickUpdate, SHADE.side)
     c["status"] := Widget(ui, 0, 496, 176, 160, DrawStatus, 0, SHADE.side)
 
 
-    BuildFields(), BuildStops(), BuildHotbar(), BuildOptions(), BuildResults(), BuildText()
+    BuildHome(), BuildFields(), BuildBees(), BuildStops(), BuildHotbar(), BuildOptions(), BuildResults(), BuildText()
 
     ; --- start, pause, stop
     building := ""
@@ -892,7 +949,7 @@ BuildUI() {
     c["stop"] := PushButton(ui, 732, 598, 188, 42, "Stop", "plain", DoStop)
     ui.OnEvent("Close", (*) => ExitApp())
     FillFields(), FillJobs()
-    OpenPage("Fields")
+    OpenPage("Home")
     ui.Show("w940 h656")
     c["start"].ctl.Focus()
 }
@@ -912,6 +969,8 @@ OpenPage(name) {
     global curPage
     if (name = curPage)
         return
+    if (name = "Home")
+        PaintHome()
     SendMessage(0xB, 0, 0, ui)
     for p, parts in pageParts
         for part in parts
@@ -925,19 +984,281 @@ OpenPage(name) {
 }
 
 DrawLogo(cv, me) {
-    cv.Hexagon(38, 46, 21, SHADE.honey)
-    for p in [[38, 37], [30, 51], [46, 51]]
-        cv.Hexagon(p[1], p[2], 7.2, 0xC47A00)
-    cv.Text("Bee Swarm", 68, 24, 104, 22, 16, SHADE.text, true)
-    cv.Text("Farm", 68, 44, 104, 22, 16, SHADE.honey, true)
+    cv.Hexagon(38, 42, 20, SHADE.honey)
+    for q in [[38, 33.5], [30.5, 46.5], [45.5, 46.5]]
+        cv.Hexagon(q[1], q[2], 6.8, Mix(SHADE.honey, SHADE.ink))
+    cv.Text("Bee Swarm", 68, 20, 104, 22, 16, SHADE.text, true)
+    cv.Text("Farm", 68, 40, 104, 22, 16, SHADE.honey, true)
+}
+; --- Home
+BuildHome() {
+    global building := "Home"
+    pageParts["Home"] := []
+    c["hero"] := On(Widget(ui, 196, 16, 724, 148, DrawHero))
+    c["htiles"] := On(Widget(ui, 196, 174, 724, 76, DrawHomeTiles))
+    c["hgraph"] := On(Widget(ui, 196, 260, 460, 320, DrawHoneyGraph))
+    c["hnext"] := On(Widget(ui, 666, 260, 254, 320, DrawPlan, (*) => OpenPage("Fields")))
+}
+PaintHome() {
+    for id in ["hero", "htiles", "hgraph", "hnext"]
+        c[id].Paint()
+}
+PickedFields() {
+    out := []
+    for f in fields
+        if (f.on)
+            out.Push(f)
+    return out
+}
+DrawHero(cv, me) {
+    cv.Box(0, 0, 724, 148, 14, SHADE.card)
+    ; honeycomb fading in from the right
+    Loop 5 {
+        cl := A_Index - 1
+        Loop 5 {
+            hx := 696 - cl * 39, hy := (A_Index - 1) * 45 + (Mod(cl, 2) ? 22 : 0) - 8
+            if (hy < 24 || hy > 124)
+                continue
+            cv.Hexagon(hx, hy, 21, Blend(SHADE.card, SHADE.honey, (0.34 - cl * 0.065) * (Mod(cl + A_Index, 3) ? 1 : 0.5)))
+        }
+    }
+    big := paused ? "Paused" : recording ? "Recording your route" : running ? statusText : "Ready to farm"
+    cv.Text(big, 24, 18, 500, 36, StrLen(big) > 34 ? 18 : 25, SHADE.text, true)
+    on := PickedFields()
+    if (running)
+        t := "Running for " RunTime()
+    else if (!on.Length)
+        t := "Switch on a field on the Fields page, then press Start."
+    else
+        t := on.Length = 1 ? on[1].name " is switched on. Press Start when you're in the game." : on.Length " fields switched on. Press Start when you're in the game."
+    cv.Text(t, 24, 54, 500, 22, 13, SHADE.muted)
+    bag := running ? Max(0, bagLast) : 0
+    cv.Text("Bag", 24, 98, 40, 22, 13, SHADE.muted)
+    cv.Box(62, 101, 400, 16, 8, SHADE.raised)
+    if (bag > 1)
+        cv.Box(62, 101, Max(16, 4 * bag), 16, 8, bag >= opt["bagPct"] ? SHADE.red : SHADE.honey)
+    cv.Text(running ? bag "%" : "-", 472, 98, 50, 22, 13, SHADE.text, true)
+}
+; k = 0 gives a, k = 1 gives b
+Blend(a, b, k) {
+    k := Clamp(k, 0, 1)
+    return Round((a >> 16) + ((b >> 16) - (a >> 16)) * k) << 16 | Round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * k) << 8 | Round((a & 255) + ((b & 255) - (a & 255)) * k)
+}
+DrawHomeTiles(cv, me) {
+    went := ses ? A_TickCount - ses.began - ses.idle - (ses.pausedAt ? A_TickCount - ses.pausedAt : 0) : 0
+    known := ses && ses.now >= 0
+    list := [["Honey this session", known ? "+" Short(ses.made) : "-", true], ["Honey an hour", known && went > 60000 ? Short(ses.made / went * 3600000) : "-", false]
+        , ["Hive trips", ses ? ses.trips : "-", false], ["Your speed", ses ? "x" Round(speedSeen, 1) : "-", false]]
+    for i, d in list {
+        x := (i - 1) * 183.5
+        cv.Box(x, 0, 173.5, 76, 10, SHADE.card)
+        cv.Text(d[1], x + 16, 10, 150, 20, 12, SHADE.muted)
+        cv.Text(d[2], x + 16, 32, 150, 34, 21, d[3] ? SHADE.honey : SHADE.text, true)
+    }
+}
+; Honey made since you pressed Start
+DrawHoneyGraph(cv, me) {
+    cv.Box(0, 0, 460, 320, 12, SHADE.card)
+    cv.Text("Honey made", 18, 10, 200, 24, 14, SHADE.text, true)
+    if (track.Length < 2) {
+        cv.Text(ses ? "Collecting the first few minutes..." : "Your honey shows up here while it runs.", 18, 36, 420, 22, 13, SHADE.muted)
+        for k in [0, 1, 2, 3]
+            cv.Line([[18, 100 + k * 60], [442, 100 + k * 60]], SHADE.raised, 1)
+        return
+    }
+    last := track[track.Length], most := Max(1, last[2]), long := Max(1, last[1])
+    cv.Text("+" Short(last[2]), 242, 10, 200, 24, 16, SHADE.honey, true, 2)
+    for k in [0, 1, 2, 3] {
+        cv.Line([[18, 100 + k * 60], [390, 100 + k * 60]], SHADE.raised, 1)
+        cv.Text(Short(most * (3 - k) / 3), 392, 90 + k * 60, 52, 20, 11, SHADE.muted, false, 2)
+    }
+    pts := []
+    for q in track
+        pts.Push([18 + q[1] / long * 372, 280 - q[2] / most * 180])
+    under := pts.Clone(), under.Push([pts[pts.Length][1], 280]), under.InsertAt(1, [18, 280])
+    cv.Poly(under, Blend(SHADE.card, SHADE.honey, 0.16))
+    cv.Line(pts, SHADE.honey, 2.4)
+    cv.Dot(pts[pts.Length][1], pts[pts.Length][2], 4.5, SHADE.honey)
+    cv.Text("Start", 18, 288, 80, 20, 11, SHADE.muted)
+    cv.Text(LongTime(long), 290, 288, 100, 20, 11, SHADE.muted, false, 2)
+}
+DrawPlan(cv, me) {
+    cv.Box(0, 0, 254, 320, 12, SHADE.card)
+    cv.Text("Your fields", 18, 10, 150, 24, 14, SHADE.text, true)
+    cv.Text("Change", 166, 10, 70, 24, 12, me.hover ? SHADE.honeyHot : SHADE.honey, false, 2)
+    on := PickedFields()
+    if (!on.Length)
+        return cv.Text("None switched on yet. Click here to pick some.", 18, 42, 218, 50, 13, SHADE.muted, false, 0, true)
+    for i, f in on {
+        y := 42 + (i - 1) * 38
+        if (i > 7) {
+            cv.Text("and " (on.Length - 7) " more", 50, 304 - 24, 180, 22, 12, SHADE.muted)
+            break
+        }
+        now := running && ses && ses.field = f.name
+        if (now)
+            cv.Box(8, y, 238, 34, 8, SHADE.raised)
+        DrawFlower(cv, 30, y + 17, FLOWERS[f.name])
+        cv.Text(f.name, 50, y, 130, 33, 13, SHADE.text, now)
+        cv.Text(EnoughBees(f.name) ? f.mins "m" : BEESNEEDED[f.name] " bees", 166, y, 70, 33, 12, EnoughBees(f.name) ? SHADE.muted : SHADE.red, false, 2)
+    }
+}
+UseAccent() {
+    a := ACCENTS[Clamp(opt["accent"], 1, ACCENTS.Length)]
+    SHADE.honey := a[2], SHADE.honeyHot := a[3], SHADE.ink := a[4]
+}
+DrawAccents(cv, me) {
+    for i, a in ACCENTS {
+        x := 15 + (i - 1) * 32, mine := opt["accent"] = i
+        if (mine)
+            cv.Dot(x, 15, 13, SHADE.text), cv.Dot(x, 15, 11, SHADE.card)
+        cv.Dot(x, 15, mine ? 9 : 10, a[2])
+    }
+}
+PickAccent(me, x, y) {
+    SetOpt("accent", Clamp(Floor((x + 1) / 32) + 1, 1, ACCENTS.Length))
+    UseAccent()
+    for h, w2 in Widget.all.Clone()
+        w2.Paint()
+}
+
+; --- My bees
+BuildBees() {
+    NewPage("My bees", "Click the bees you have. It loops back over the flowers in time to grab the tokens they drop.")
+    c["bchip"] := []
+    for i, b in BEES
+        c["bchip"].Push(On(Widget(ui, 196 + Mod(i - 1, 5) * 146, 80 + (i - 1) // 5 * 42, 140, 38, DrawBee.Bind(i), ClickBee.Bind(i))))
+    c["binfo"] := On(Widget(ui, 210, 512, 420, 60, DrawBeeInfo, 0, SHADE.card))
+    c["beeTokens"] := On(Switch2(ui, 646, 516, 260, "Collect tokens while farming", opt["beeTokens"], (v) => (SetOpt("beeTokens", v), BeesChanged()), SHADE.card))
+    On(PushButton(ui, 806, 546, 100, 28, "Clear", "quiet", ClearBees, SHADE.card))
+    On(Card(ui, 196, 504, 724, 76))
+}
+HasBee(name) => InStr("|" opt["myBees"] "|", "|" name "|") ? true : false
+DrawBee(i, cv, me) {
+    b := BEES[i], mine := HasBee(b.name)
+    tint := b.col = "r" ? 0xE05A4E : b.col = "b" ? 0x5A9BF0 : 0xE9DFC4
+    cv.Box(0, 0, 140, 38, 9, me.hover ? SHADE.hover : mine ? SHADE.raised : SHADE.card, mine ? SHADE.honey : -1)
+    cv.Hexagon(18, 19, 9.5, mine ? tint : Blend(SHADE.card, tint, 0.35))
+    if (mine)
+        cv.Line([[14, 19], [17, 22.5], [22.5, 15.5]], b.col = "w" ? 0x3A3020 : 0xFFFFFF, 2)
+    cv.Text(b.name, 34, 3, 102, 18, 13, mine ? SHADE.text : SHADE.muted, mine)
+    cv.Text(b.drops = "" ? "no tokens" : b.drops, 34, 19, 104, 15, 10, mine ? SHADE.muted : 0x7D7667)
+}
+ClickBee(i, me, *) {
+    name := BEES[i].name, out := ""
+    for b in BEES
+        if (b.name = name ? !HasBee(name) : HasBee(b.name))
+            out .= (out = "" ? "" : "|") b.name
+    SetOpt("myBees", out)
+    me.Paint(), BeesChanged()
+}
+ClearBees() {
+    SetOpt("myBees", "")
+    for chip in c["bchip"]
+        chip.Paint()
+    BeesChanged()
+}
+BeesChanged() {
+    c["binfo"].Paint(), c["fmap"].Paint()
+}
+; Seconds until the quickest token your bees drop is gone, or 0 if there's nothing to loop back for
+TokenLife() {
+    if (!opt["beeTokens"])
+        return 0
+    best := 0
+    for b in BEES
+        if (b.life && HasBee(b.name) && (!best || b.life < best))
+            best := b.life
+    return best
+}
+DrawBeeInfo(cv, me) {
+    n := 0, quick := "", life := TokenLife()
+    for b in BEES
+        if (HasBee(b.name)) {
+            n += 1
+            if (b.life && b.life = life && StrLen(quick) < 50)
+                quick .= (quick = "" ? "" : ", ") b.name
+        }
+    cv.Text(n ? n (n = 1 ? " kind of bee picked" : " kinds of bee picked") : "No bees picked yet", 0, 2, 420, 22, 14, SHADE.text, true)
+    t := !n ? "It walks its normal pattern until you pick some." : !opt["beeTokens"] ? "Token collecting is off, so it walks its normal pattern."
+        : !life ? "These don't drop tokens to loop back for." : "Quickest tokens last " life " seconds, so it goes back over each bit within that time."
+    cv.Text(t, 0, 25, 420, 34, 12, SHADE.muted, false, 0, true)
+}
+; Turns one straight walk into short loops: along, a little to the side, back, across, and along again. Every flower gets
+; passed again before the tokens dropped there are gone. at = where you are, in ms of walking from the middle of the field
+TokenLoops(st, at) {
+    life := TokenLife(), way := st[1], left := st[2]
+    static step := Map("w", [0, 1], "s", [0, -1], "d", [1, 0], "a", [-1, 0]), back := Map("w", "s", "s", "w", "a", "d", "d", "a", "wd", "sa", "sa", "wd", "wa", "sd", "sd", "wa")
+    out := []
+    if (!life || way = "" || !back.Has(way)) {
+        out.Push(st)
+    } else {
+        fast := Clamp(speedSeen, 1, 2.5)
+        side := StrLen(way) = 1 ? Tiles(2.5) : 0
+        leg := Max(Tiles(3), life * 400 * fast - side)       ; there and back in 80% of the time
+        if (way = "w" || way = "s")
+            over := at[1] > 0 ? "a" : "d"
+        else
+            over := at[2] > 0 ? "s" : "w"
+        while (left > 1) {
+            go := left < leg * 1.4 ? left : leg
+            out.Push([way, go])
+            if (go >= Tiles(3)) {
+                if (side)
+                    out.Push([over, side])
+                out.Push([back[way], go])
+                if (side)
+                    out.Push([back[over], side])
+                out.Push([way, go])
+            }
+            left -= go
+        }
+    }
+    k := StrLen(way) = 2 ? 0.707 : 1
+    Loop Parse, way
+        at[1] += step[A_LoopField][1] * st[2] * k, at[2] += step[A_LoopField][2] * st[2] * k
+    return out
 }
 DrawNav(name, cv, me) {
     here := name = curPage
     if (here || me.hover)
-        cv.Box(10, 3, 156, 36, 8, here ? SHADE.raised : 0x1F1C17)
+        cv.Box(10, 2, 156, 32, 8, here ? SHADE.raised : 0x1F1C17)
     if (here)
-        cv.Hexagon(26, 21, 5, SHADE.honey)
-    cv.Text(name, 42, 0, 120, 41, 14, here ? SHADE.text : SHADE.muted, here)
+        cv.Box(10, 9, 3, 18, 1.5, SHADE.honey)
+    DrawIcon(cv, name, 30, 18, here ? SHADE.honey : SHADE.muted)
+    cv.Text(name, 50, 0, 114, 35, 14, here ? SHADE.text : SHADE.muted, here)
+}
+; Little line drawings for the menu, about 16 across, centred on x, y
+DrawIcon(cv, name, x, y, col2) {
+    P(list*) {
+        out := []
+        Loop list.Length // 2
+            out.Push([x + list[A_Index * 2 - 1], y + list[A_Index * 2]])
+        return out
+    }
+    switch name {
+        case "Home": cv.Line(P(-7, 0, 0, -7, 7, 0), col2), cv.Line(P(-5, -1, -5, 7, 5, 7, 5, -1), col2)
+        case "Fields":
+            Loop 5
+                cv.Dot(x + 4.8 * Cos((A_Index * 72 - 90) * 0.0174533), y + 4.8 * Sin((A_Index * 72 - 90) * 0.0174533), 3, col2)
+            cv.Dot(x, y, 2.4, SHADE.side)
+        case "My bees":
+            cv.Dot(x - 3.5, y - 4, 3.2, col2), cv.Dot(x + 3.5, y - 4, 3.2, col2)
+            cv.Box(x - 7, y - 2, 14, 9, 4.5, col2)
+            cv.Box(x - 2.8, y - 2, 2, 9, 0.5, SHADE.side), cv.Box(x + 1.6, y - 2, 2, 9, 0.5, SHADE.side)
+        case "Extra stops": cv.Dot(x, y - 2, 5.5, col2), cv.Poly(P(-4.6, 1, 4.6, 1, 0, 8), col2), cv.Dot(x, y - 2, 2, SHADE.side)
+        case "Hotbar":
+            for dx in [-6, 0, 6]
+                cv.Box(x + dx - 2.4, y - 3, 5, 6.5, 1.5, dx = -6 ? col2 : -1, col2)
+        case "Options":
+            for k, dx in [-3, 3, -1]
+                cv.Line(P(-7, (k - 2) * 5, 7, (k - 2) * 5), col2, 1.5), cv.Dot(x + dx, y + (k - 2) * 5, 2.4, col2)
+        case "Results": cv.Box(x - 7, y, 4, 7, 1, col2), cv.Box(x - 2, y - 7, 4, 14, 1, col2), cv.Box(x + 3, y - 3, 4, 10, 1, col2)
+        case "Log":
+            for k, wide in [7, 3, 6]
+                cv.Line(P(-7, (k - 2) * 5, wide, (k - 2) * 5), col2, 1.7)
+        case "Help": cv.Dot(x, y, 7.5, col2), cv.Text("?", x - 8, y - 9, 16, 18, 12, SHADE.side, true, 1)
+    }
 }
 DrawStatus(cv, me) {
     light := paused ? SHADE.honey : running ? SHADE.green : SHADE.off
@@ -1055,7 +1376,10 @@ DrawFieldMap(cv, me) {
     if (f.pat <= 3 || f.pat = 9)
         x += across / 2, y -= updown / 2
     pts := [[x0 + x * k, y0 + y * k]]
-    for st in PatternSteps(f.pat, across * unit, updown * unit, f.rows) {
+    corner := f.pat <= 3 || f.pat = 9, at := corner ? [across * unit / 2, updown * unit / 2] : [0, 0], all := []
+    for whole in PatternSteps(f.pat, across * unit, updown * unit, f.rows)
+        all.Push(TokenLoops(whole, at)*)
+    for st in all {
         d := st[2] / unit * (StrLen(st[1]) = 2 ? 0.707 : 1)
         Loop Parse, st[1]
             switch A_LoopField {
@@ -1292,7 +1616,10 @@ BuildOptions() {
         y += 29
     }
     On(Card(ui, 564, 332, 356, 160, "Keys"))
-    On(PushButton(ui, 564, 508, 356, 30, "Reset all settings", "quiet", ResetSettings))
+    On(Label(ui, 578, 508, 130, 30, "App colour", 13, -1, false, 0, k))
+    On(Widget(ui, 714, 508, 192, 30, DrawAccents, PickAccent, k))
+    On(Card(ui, 564, 500, 356, 46))
+    On(PushButton(ui, 564, 550, 356, 28, "Reset all settings", "quiet", ResetSettings))
 }
 
 ; --- Results
@@ -1489,6 +1816,9 @@ Tick() {
         c["status"].Paint(), c["update"].Paint()
         c["start"].Kind2(running ? "plain" : "main"), c["stop"].Kind2(running ? "danger" : "plain")
     }
+    static homeAt := 0, homeSeen := ""
+    if (curPage = "Home" && !WinGetMinMax(ui) && (homeSeen != running paused recording busy || (running && A_TickCount - homeAt > 2000)))
+        homeSeen := running paused recording busy, homeAt := A_TickCount, PaintHome()
     if (opt["overlay"] && busy)
         ToolTip t, 10, 10
     else
@@ -1763,8 +2093,9 @@ MakeHoney() {
 ; One visit to a field. Goes to the hive and back when the bag is full, and back to the middle every
 ; so often so drifting can't build up. mins = 0 means until stopped
 FarmVisit(f, mins) {
-    global watchBag, watchDeath, lastField
-    left := mins, again := false, quick := 0, deaths := 0
+    global watchBag, watchStuck, watchDeath, lastField
+    left := mins, again := false, quick := 0, deaths := 0, lostRuns := 0
+    watchStuck := !opt["bg"]
     watchBag := opt["bagFull"] ? true : false, watchDeath := opt["diedBack"] ? true : false
     loop {
         part := (mins && opt["recentre"] && !opt["bg"] && left > opt["recentreMins"] * 1.3) ? opt["recentreMins"] : left
@@ -1776,13 +2107,13 @@ FarmVisit(f, mins) {
         ses.field := f.name, idle := ses.idle
         Farm(f, part, again)
         FieldNotes(f.name).ms += Max(0, A_TickCount - began - (ses.idle - idle))
-        full := (bagIsFull || tripDue) && !died, dead := died, took := (A_TickCount - began) / 60000
+        lost := bagStuck && !died, full := (bagIsFull || tripDue) && !died && !lost, dead := died, took := (A_TickCount - began) / 60000
         again := true
         if (mins)
-            left -= (full || dead) ? took : part
+            left -= (full || dead || lost) ? took : part
         if (!Alive())
             break
-        if (mins && left <= (full || dead ? 0.5 : 0) && (!full || opt["convert"]))
+        if (mins && left <= (full || dead || lost ? 0.5 : 0) && (!full || opt["convert"]))
             break           ; the next trip makes the honey
         if (dead) {
             ses.deaths += 1
@@ -1793,6 +2124,12 @@ FarmVisit(f, mins) {
             }
             Status("Died in " f.name ", going back")
             Wait(opt["respawnSecs"] * 1000)     ; let it respawn before resetting to line up at the hive
+        } else if (lost) {
+            Status("Bag stopped filling at " bagLast "%, so it might be off " f.name ". Lining up again")
+            ; Happens straight away again and again: the bag must fill slowly here, so stop checking
+            lostRuns := took < 2 ? lostRuns + 1 : 1
+            if (lostRuns >= 3)
+                watchStuck := false
         } else if (full) {
             Status(bagIsFull ? "Bag is full (" bagLast "%), going to make honey" : MAXSTAY " minutes since the last hive trip, going to make honey")
             ; Still full straight after making honey, three times in a row: it must be misreading the bar
@@ -1803,11 +2140,12 @@ FarmVisit(f, mins) {
             }
         } else
             Status("Going back to the middle of " f.name)
-        if (full)
+        ; Lost with a decent amount in the bag: try to walk home first, because resetting empties it
+        if (full || (lost && bagLast >= 15))
             GoHive()
         else
             ToHive()
-        if (full)
+        if (full || (lost && bagLast >= 15))
             MakeHoney()
         if (!WalkTo("field", f.name)) {
             watchBag := false, watchDeath := false
@@ -1819,7 +2157,7 @@ FarmVisit(f, mins) {
 }
 ; mins = 0 means stay until stopped
 Farm(f, mins, again := false) {
-    global bagIsFull := false, bagReads := 0, died := false
+    global bagIsFull := false, bagReads := 0, died := false, bagStuck := false, stuckRef := -1
     walkErr["x"] := 0, walkErr["y"] := 0
     Status("Farming " f.name)
     if (f.spr && opt["sprSlot"])
@@ -1834,17 +2172,21 @@ Farm(f, mins, again := false) {
     across := Tiles(FIELDSIZE[f.name][1] * f.w / 100)
     updown := Tiles(FIELDSIZE[f.name][2] * f.l / 100)
     ; These patterns start in a corner, so walk there from the middle first
-    if (f.pat <= 3 || f.pat = 9) {
+    corner := f.pat <= 3 || f.pat = 9
+    if (corner) {
         Walk("d", across / 2)
         Walk("w", updown / 2)
     }
     steps := PatternSteps(f.pat, across, updown, f.rows)
-    while (Alive() && !bagIsFull && !died && (!mins || A_TickCount < endAt)) {
-        for st in steps {
-            if (!Alive() || bagIsFull || died || (mins && A_TickCount >= endAt))
-                break
-            Walk(st[1], st[2])
-            FieldExtras()
+    at := corner ? [across / 2, updown / 2] : [0, 0]
+    while (Alive() && !bagIsFull && !bagStuck && !died && (!mins || A_TickCount < endAt)) {
+        for whole in steps {
+            for st in TokenLoops(whole, at) {
+                if (!Alive() || bagIsFull || bagStuck || died || (mins && A_TickCount >= endAt))
+                    break 2
+                Walk(st[1], st[2])
+                FieldExtras()
+            }
         }
     }
     ReleaseAll()
@@ -2044,18 +2386,26 @@ Vivid(p) => Max(p >> 16, p >> 8 & 255, p & 255) - Min(p >> 16, p >> 8 & 255, p &
 BagPercent() => ReadBar(BarOffset())
 ; True once the bag has looked full for about 2 seconds, so a flash of red doesn't count
 CheckBag() {
-    global bagIsFull, bagReads, bagLast
+    global bagIsFull, bagReads, bagLast, bagStuck, stuckRef, stuckAt, stuckSeen
     static at := 0
-    if (!watchBag || bagIsFull || A_TickCount - at < 500)
-        return bagIsFull
+    if (!watchBag || bagIsFull || bagStuck || A_TickCount - at < 500)
+        return bagIsFull || bagStuck
     at := A_TickCount
     bagLast := BagPercent()
     bagReads := bagLast >= opt["bagPct"] ? bagReads + 1 : 0
-    return bagIsFull := bagReads >= 4
+    ; Off the field your bees stop collecting, so the bag stops changing. A gap in checking starts the clock again
+    if (bagLast < 0 || bagLast != stuckRef || A_TickCount - stuckSeen > 5000 || bagReads)
+        stuckRef := bagLast, stuckAt := A_TickCount
+    stuckSeen := A_TickCount
+    if (bagLast >= 0 && watchStuck && A_TickCount - stuckAt > 75000)
+        bagStuck := true
+    bagIsFull := bagReads >= 4
+    return bagIsFull || bagStuck
 }
 ; ==================== session results ====================
 StartSession() {
     global ses := {at: A_Now, began: A_TickCount, idle: 0, pausedAt: 0, from: -1, now: -1, made: 0, odd: 0, trips: 0, deaths: 0, field: "", fields: Map(), readAt: 0, bag: -1}
+    global track := []
     NoteHoney(true)
 }
 FieldNotes(name) {
@@ -2085,6 +2435,14 @@ NoteHoney(now := false) {
             FieldNotes(ses.field).honey += n - ses.now
     }
     ses.now := n
+    track.Push([A_TickCount - ses.began - ses.idle, ses.made])
+    if (track.Length > 240) {       ; keep every other point so it never gets too long
+        thin := []
+        for i, q in track
+            if (Mod(i, 2) || i = track.Length)
+                thin.Push(q)
+        global track := thin
+    }
 }
 EndSession(why) {
     global ses, seeing := 1
@@ -2347,6 +2705,7 @@ SpeedFactor() {
         plus := seen.Has("bear") ? 4 : 0
     }
     factor := (opt["speedNow"] + (found >= 2 ? 10 : 0) + plus) / opt["speedNow"] * (1 + stackCount * 0.1) * extra
+    global speedSeen := factor
     return factor
 
     NextIcon(&ix, &iy) {
@@ -3278,6 +3637,12 @@ IF THE CANNON DOESN'T WORK
 "Couldn't find the cannon": check your hive slot and movement speed. Keep the Roblox window uncovered and big.
 It turns Shift Lock off by itself.
 "Didn't come back at your hive": claim a hive in the game first, then click its number at the top of the Fields page.
+
+YOUR BEES AND TOKENS
+Pick your bees on the My bees page. It then walks in short loops, so it passes each spot again before the tokens there run out.
+It can't see tokens. It goes back over where your bees have been working, so it gets a lot of them but not every one.
+Haste tokens are counted: it reads your speed boost off the screen and walks for less time, so it stays in the field.
+If your bag stops filling for over a minute, it guesses it's off the field and lines up again.
 
 HOW MANY BEES
 Set it on the Options page. Fields you don't have enough bees for say so and get left out.
