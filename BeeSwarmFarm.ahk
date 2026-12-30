@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 5.0.0
+;@Ahk2Exe-SetVersion 5.1.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "5.0.0"
+VERSION := "5.1.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -205,14 +205,14 @@ BEESNEEDED := Map("Strawberry", 5, "Spider", 5, "Bamboo", 5, "Pineapple Patch", 
 ; ---------- look ----------
 ; Colours: warm charcoal, honey for anything you can act on, green for on
 SHADE := {bg: 0x191713, side: 0x12100D, card: 0x24211B, raised: 0x322E26, line: 0x3D382E, hover: 0x3E392F
-    , text: 0xF5EFE0, muted: 0xA79F8C, honey: 0xFFC233, honeyHot: 0xFFD36B, ink: 0x2A1E00, green: 0x5FBF77, red: 0xE8705F, off: 0x4A443A}
+    , text: 0xF5EFE0, muted: 0xA79F8C, honey: 0xFFC233, honeyHot: 0xFFD36B, ink: 0x2A1E00, green: 0x5FBF77, red: 0xE8705F, off: 0x4A443A, dim: 0x7D7667, light: false, art: "hex"}
 
 ; What colour flowers each field has, for the little flower next to its name
 FLOWERS := Map("Sunflower", [0xFFD23F], "Dandelion", [0xF7F3E8], "Mushroom", [0xE05A4E], "Blue Flower", [0x5A9BF0], "Clover", [0x62B56B]
     , "Strawberry", [0xE05A4E], "Spider", [0xF7F3E8], "Bamboo", [0x5A9BF0], "Pineapple Patch", [0xFFD23F], "Stump", [0x5A9BF0]
     , "Cactus", [0xE05A4E, 0x5A9BF0], "Pumpkin Patch", [0xF08C3A], "Pine Tree Forest", [0x5A9BF0], "Rose", [0xE05A4E]
     , "Mountain Top", [0xE05A4E, 0x5A9BF0], "Coconut", [0xF7F3E8], "Pepper Patch", [0xE05A4E])
-PAGES := ["Home", "Fields", "My bees", "Extra stops", "Hotbar", "Options", "Results", "Log", "Help"]
+PAGES := ["Home", "Fields", "My bees", "Extra stops", "Hotbar", "Options", "Themes", "Results", "Log", "Help"]
 
 
 ; What the numbers on the honey bar look like: 8 across, 12 down, then how wide each is for its height
@@ -279,9 +279,47 @@ Loop Parse, "Basic|w|Common||0`n"
     b := StrSplit(A_LoopField, "|")
     BEES.Push({name: b[1], col: b[2], rare: b[3], drops: b[4], life: Integer(b[5])})
 }
-; The app's colour: name, normal, lit up, writing on top
-ACCENTS := [["Honey", 0xFFC233, 0xFFD36B, 0x2A1E00], ["Rose", 0xF27A6A, 0xFF9486, 0x330B05], ["Sky", 0x62B0F7, 0x86C4FF, 0x04203A]
-    , ["Clover", 0x6FCF80, 0x8FE09D, 0x06290D], ["Bubblegum", 0xF488BC, 0xFFA5CF, 0x3A0A22], ["Violet", 0xAE92F8, 0xC4AFFF, 0x1B0B45]]
+; Themes: name, light or not, background, cards, writing, main colour, the picture on the Home page. The rest is mixed from these
+THEMES := []
+Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
+    . "Midnight|0|0E1320|172033|E6ECFA|6FA8FF|stars`n"
+    . "Pitch Black|0|000000|121212|F2F2F2|FFC233|hex`n"
+    . "Rose Field|0|1D1113|2B191C|FBEBEA|F2695C|flowers`n"
+    . "Blue Flower|0|0F1726|1A263C|E9F0FC|5FA8F5|flowers`n"
+    . "Clover|0|101A13|1A291E|EAF6EC|68CB7B|flowers`n"
+    . "Bamboo|0|13190E|202A17|F0F5E3|A8CF52|stripes`n"
+    . "Pine Forest|0|0D1A19|172927|E4F3F0|45BFA8|stripes`n"
+    . "Spider|0|15141A|22212A|EFEDF7|C9C3E6|stars`n"
+    . "Pumpkin|0|1C130B|2C1F13|FBEFE1|F58F2E|bubbles`n"
+    . "Cactus|0|17180F|262819|F4F3E0|E0604F|stripes`n"
+    . "Mountain Top|0|151520|232334|EFEFFC|9A8CF5|stars`n"
+    . "Pepper|0|1C0E0B|2D1713|FCEAE4|FF5A36|bubbles`n"
+    . "Stump|0|1B1512|2A211C|F6ECE3|C98F5E|stripes`n"
+    . "Ant Field|0|1A1210|291D19|F8ECE6|D9774F|hex`n"
+    . "Mythic|0|170F1F|251932|F4EAFD|C77DFF|stars`n"
+    . "Diamond|0|0D1A21|172A34|E5F6FC|5AD7F2|hex`n"
+    . "Supreme|0|0C1626|16233A|FFF6DC|FFCF4A|stars`n"
+    . "Tadpole|0|0C1C1D|162D2E|E2F7F5|3FD0C9|bubbles`n"
+    . "Ocean|0|0A1822|132735|E2F1FA|35A9E0|bubbles`n"
+    . "Vaporwave|0|1B1030|2A1A47|F6ECFF|FF6FD0|stripes`n"
+    . "Candy|0|21121C|331D2C|FDEAF5|FF85BF|bubbles`n"
+    . "Lavender|0|17151F|252231|F0EDFA|B49AFA|flowers`n"
+    . "Matcha|0|161A12|242A1D|F1F5E6|B5C96A|bubbles`n"
+    . "Gingerbread|0|1E130C|2F2016|FBF0E3|E0A062|snow`n"
+    . "Beesmas|0|0F1B14|1B2C21|F8F4EA|F0574C|snow`n"
+    . "Frosty|0|101A24|1C2A38|EAF4FC|9AD4FA|snow`n"
+    . "Slate|0|15181C|21262C|EBEEF2|8FA9C4|hex`n"
+    . "Sunflower|1|FFF6D9|FFFDF3|3B2F0E|A66600|flowers`n"
+    . "Dandelion|1|F4F4EC|FFFFFF|2F3127|7A8420|flowers`n"
+    . "Strawberry Milk|1|FDECEF|FFF9FA|43212A|D13F63|bubbles`n"
+    . "Snow|1|EDF3F8|FFFFFF|1F2D3A|2577B8|snow`n"
+    . "Royal Jelly|1|F5EEFB|FEFBFF|33234A|8444C4|hex`n"
+    . "Coconut|1|F3EEE6|FFFCF7|38291C|96592A|bubbles`n"
+    . "Mint|1|E8F6EF|FAFFFC|173528|1E8560|stripes`n"
+    . "Peach|1|FFEFE4|FFFAF6|432A1B|C4551C|bubbles", "`n" {
+    b := StrSplit(A_LoopField, "|")
+    THEMES.Push({name: b[1], light: b[2] = "1", bg: Integer("0x" b[3]), card: Integer("0x" b[4]), text: Integer("0x" b[5]), main: Integer("0x" b[6]), art: b[7]})
+}
 
 ; ---------- state ----------
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
@@ -291,7 +329,7 @@ statusText := "Ready", ui := 0, routeWin := 0, ses := 0, track := [], speedSeen 
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 1
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", ""
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -300,7 +338,9 @@ CoordMode "Mouse", "Screen"
 CoordMode "ToolTip", "Screen"
 CoordMode "Pixel", "Screen"
 LoadAll()
-UseAccent()
+if (opt["theme"] = "")     ; an app colour picked before there were themes becomes the closest one
+    opt["theme"] := ["Honeycomb", "Rose Field", "Blue Flower", "Clover", "Candy", "Lavender"][Clamp(opt["accent"], 1, 6)]
+UseTheme()
 if (!opt["tuned"]) {     ; first run of this version: stop the timed resets and pull patterns in from the edges
     opt["tuned"] := 1, opt["recentre"] := 0
     for f in fields
@@ -649,12 +689,19 @@ class Canvas {
     }
 }
 
+; Which of the theme's colours this is
+ShadeName(col) {
+    for id in ["bg", "side", "card", "text", "muted", "honey", "red", "raised", "dim"]
+        if (SHADE.%id% = col)
+            return id
+    return "text"
+}
 ; A control that draws itself. draw(canvas, widget) paints it, click(widget, x, y) handles clicks
 class Widget {
     static all := Map(), hot := 0
     __New(owner, x, y, w, h, draw, click := 0, back := -1) {
         this.w := w, this.h := h, this.draw := draw, this.onClick := click, this.hover := false, this.on := true
-        this.back := back < 0 ? SHADE.bg : back, this.owner := owner
+        this.back := ShadeName(back < 0 ? SHADE.bg : back), this.owner := owner
         this.ctl := owner.AddText("x" x " y" y " w" w " h" h " +0x400000E")     ; shows a bitmap, doesn't paint over neighbours
         if (click) {
             this.ctl.OnEvent("Click", ObjBindMethod(this, "Clicked"))
@@ -664,7 +711,7 @@ class Widget {
         this.Paint()
     }
     Paint() {
-        cv := Canvas(this.w, this.h, this.back)
+        cv := Canvas(this.w, this.h, SHADE.%this.back%)
         this.draw.Call(cv, this)
         new := cv.Done()
         old := SendMessage(0x172, 0, new, this.ctl)
@@ -704,6 +751,9 @@ class Widget {
                 gone.Push(h)
         for h in gone
             Widget.all.Delete(h)
+        for ctl in Recolour.boxes.Clone()
+            if (ctl.Gui = owner)
+                Recolour.boxes.Delete(ctl), Recolour.fits.Has(ctl) ? Recolour.fits.Delete(ctl) : 0
         if (Widget.hot && Widget.hot.owner = owner)
             Widget.hot := 0
         owner.Destroy()
@@ -748,7 +798,7 @@ class PushButton extends Widget {
         hot := this.hover
         switch this.kind {
             case "main": fill := hot ? SHADE.honeyHot : SHADE.honey, ink := SHADE.ink
-            case "danger": fill := hot ? 0x5A2E27 : 0x40241F, ink := SHADE.red
+            case "danger": fill := Blend(SHADE.card, SHADE.red, hot ? 0.3 : 0.17), ink := SHADE.red
             case "quiet": fill := hot ? SHADE.raised : -1, ink := hot ? SHADE.text : SHADE.muted
             default: fill := hot ? SHADE.hover : SHADE.raised, ink := SHADE.text
         }
@@ -778,10 +828,11 @@ class Switch2 extends Widget {
 }
 DrawSwitch(cv, x, y, on) {
     cv.Box(x, y, 36, 20, 10, on ? SHADE.green : SHADE.off)
-    cv.Dot(on ? x + 26 : x + 10, y + 10, 7, on ? 0xFFFFFF : 0xC9C1B0)
+    cv.Dot(on ? x + 26 : x + 10, y + 10, 7, on || SHADE.light ? 0xFFFFFF : Blend(SHADE.off, SHADE.text, 0.6))
 }
 Label(owner, x, y, w, h, t, size := 13, col := -1, bold := false, align := 0, back := -1, wrap := false) {
-    return Widget(owner, x, y, w, h, (cv, me) => cv.Text(me.HasProp("t") ? me.t : t, 0, 0, w, h - 1, size, col < 0 ? SHADE.text : col, bold, align, wrap), 0, back)
+    id := ShadeName(col < 0 ? SHADE.text : col)
+    return Widget(owner, x, y, w, h, (cv, me) => cv.Text(me.HasProp("t") ? me.t : t, 0, 0, w, h - 1, size, SHADE.%id%, bold, align, wrap), 0, back)
 }
 ; Number box with - and + ends. Hold them down to go faster, or type a number
 class Stepper {
@@ -791,9 +842,11 @@ class Stepper {
         this.edit := owner.AddEdit("x" (x + 28) " y" y " w" (w - 56) " h28 Multi Center -E0x200 -VScroll -HScroll -WantReturn Background" Hex(SHADE.raised) " c" Hex(SHADE.text))
         this.plus := Widget(owner, x + w - 28, y, 28, 28, ObjBindMethod(this, "Look", 1), ObjBindMethod(this, "Push", 1), back)
         this.edit.SetFont("s10", "Segoe UI")
+        Recolour.boxes[this.edit] := "raised"
         this.edit.GetPos(, , &ew, &eh)
         k := A_ScreenDPI / 96, rc := Buffer(16), NumPut("Int", 0, "Int", Round(5 * k), "Int", Round(ew * k), "Int", Round(eh * k), rc)
         SendMessage(0xB3, 0, rc, this.edit)
+        Recolour.fits[this.edit] := rc
         this.Value := val
         this.edit.OnEvent("Change", ObjBindMethod(this, "Typed"))
         this.edit.OnEvent("LoseFocus", (*) => this.Value := this.val)
@@ -904,16 +957,16 @@ Card(owner, x, y, w, h, title := "") {
 DarkApp() {
     try {
         ux := DllCall("LoadLibrary", "Str", "uxtheme", "Ptr")
-        DllCall(DllCall("GetProcAddress", "Ptr", ux, "Ptr", 135, "Ptr"), "Int", 2)
+        DllCall(DllCall("GetProcAddress", "Ptr", ux, "Ptr", 135, "Ptr"), "Int", SHADE.light ? 3 : 2)
         DllCall(DllCall("GetProcAddress", "Ptr", ux, "Ptr", 136, "Ptr"))
     }
 }
 DarkWindow(g) {
-    try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", g.Hwnd, "Int", 20, "Int*", 1, "Int", 4)
+    try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", g.Hwnd, "Int", 20, "Int*", SHADE.light ? 0 : 1, "Int", 4)
     try DllCall("dwmapi\DwmSetWindowAttribute", "Ptr", g.Hwnd, "Int", 35, "Int*", (SHADE.side & 255) << 16 | (SHADE.side & 0xFF00) | SHADE.side >> 16, "Int", 4)
 }
 DarkBars(ctl) {
-    try DllCall("uxtheme\SetWindowTheme", "Ptr", ctl.Hwnd, "Str", "DarkMode_Explorer", "Ptr", 0)
+    try DllCall("uxtheme\SetWindowTheme", "Ptr", ctl.Hwnd, "Str", SHADE.light ? "Explorer" : "DarkMode_Explorer", "Ptr", 0)
 }
 
 ; ==================== window ====================
@@ -931,16 +984,15 @@ BuildUI() {
 
     ; --- side menu
     ui.AddText("x0 y0 w0 h0")
-    c["logo"] := Widget(ui, 0, 0, 176, 88, DrawLogo, 0, SHADE.side)
+    c["logo"] := Widget(ui, 0, 0, 176, 86, DrawLogo, 0, SHADE.side)
     c["nav"] := Map()
     for i, name in PAGES
-        c["nav"][name] := Widget(ui, 0, 88 + (i - 1) * 36, 176, 36, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
-    Widget(ui, 0, 412, 176, 4, (*) => 0, 0, SHADE.side)
+        c["nav"][name] := Widget(ui, 0, 86 + (i - 1) * 33, 176, 33, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
     c["update"] := Widget(ui, 0, 414, 176, 82, DrawUpdate, ClickUpdate, SHADE.side)
     c["status"] := Widget(ui, 0, 496, 176, 160, DrawStatus, 0, SHADE.side)
 
 
-    BuildHome(), BuildFields(), BuildBees(), BuildStops(), BuildHotbar(), BuildOptions(), BuildResults(), BuildText()
+    BuildHome(), BuildFields(), BuildBees(), BuildStops(), BuildHotbar(), BuildOptions(), BuildThemes(), BuildResults(), BuildText()
 
     ; --- start, pause, stop
     building := ""
@@ -1012,18 +1064,9 @@ PickedFields() {
 }
 DrawHero(cv, me) {
     cv.Box(0, 0, 724, 148, 14, SHADE.card)
-    ; honeycomb fading in from the right
-    Loop 5 {
-        cl := A_Index - 1
-        Loop 5 {
-            hx := 696 - cl * 39, hy := (A_Index - 1) * 45 + (Mod(cl, 2) ? 22 : 0) - 8
-            if (hy < 24 || hy > 124)
-                continue
-            cv.Hexagon(hx, hy, 21, Blend(SHADE.card, SHADE.honey, (0.34 - cl * 0.065) * (Mod(cl + A_Index, 3) ? 1 : 0.5)))
-        }
-    }
+    DrawArt(cv, 508, 0, 208, 148)
     big := paused ? "Paused" : recording ? "Recording your route" : running ? statusText : "Ready to farm"
-    cv.Text(big, 24, 18, 500, 36, StrLen(big) > 34 ? 18 : 25, SHADE.text, true)
+    cv.Text(big, 24, 18, 484, 36, StrLen(big) > 34 ? 18 : 25, SHADE.text, true)
     on := PickedFields()
     if (running)
         t := "Running for " RunTime()
@@ -1031,7 +1074,7 @@ DrawHero(cv, me) {
         t := "Switch on a field on the Fields page, then press Start."
     else
         t := on.Length = 1 ? on[1].name " is switched on. Press Start when you're in the game." : on.Length " fields switched on. Press Start when you're in the game."
-    cv.Text(t, 24, 54, 500, 22, 13, SHADE.muted)
+    cv.Text(t, 24, 54, 484, 22, 13, SHADE.muted)
     bag := running ? Max(0, bagLast) : 0
     cv.Text("Bag", 24, 98, 40, 22, 13, SHADE.muted)
     cv.Box(62, 101, 400, 16, 8, SHADE.raised)
@@ -1103,23 +1146,127 @@ DrawPlan(cv, me) {
         cv.Text(EnoughBees(f.name) ? f.mins "m" : BEESNEEDED[f.name] " bees", 166, y, 70, 33, 12, EnoughBees(f.name) ? SHADE.muted : SHADE.red, false, 2)
     }
 }
-UseAccent() {
-    a := ACCENTS[Clamp(opt["accent"], 1, ACCENTS.Length)]
-    SHADE.honey := a[2], SHADE.honeyHot := a[3], SHADE.ink := a[4]
+ThemeNow() {
+    for t in THEMES
+        if (t.name = opt["theme"])
+            return t
+    return THEMES[1]
 }
-DrawAccents(cv, me) {
-    for i, a in ACCENTS {
-        x := 15 + (i - 1) * 32, mine := opt["accent"] = i
-        if (mine)
-            cv.Dot(x, 15, 13, SHADE.text), cv.Dot(x, 15, 11, SHADE.card)
-        cv.Dot(x, 15, mine ? 9 : 10, a[2])
+UseTheme() {
+    m := ThemeColours(ThemeNow())
+    for id, v in m.OwnProps()
+        SHADE.%id% := v
+}
+; Mixes every colour the app uses from the few a theme gives
+ThemeColours(t) {
+    m := {bg: t.bg, card: t.card, text: t.text, honey: t.main, light: t.light, art: t.art}
+    m.side := Blend(t.bg, t.light ? t.text : 0, t.light ? 0.05 : 0.28)
+    m.raised := Blend(t.card, t.text, 0.075), m.hover := Blend(t.card, t.text, 0.135), m.line := Blend(t.card, t.text, 0.12)
+    m.muted := Blend(t.bg, t.text, t.light ? 0.7 : 0.65), m.dim := Blend(t.card, t.text, t.light ? 0.58 : 0.45), m.off := Blend(t.card, t.text, t.light ? 0.28 : 0.2)
+    m.honeyHot := Blend(t.main, t.light ? 0 : 0xFFFFFF, t.light ? 0.14 : 0.25)
+    m.ink := t.light ? 0xFFFFFF : Blend(t.main, 0, 0.84)
+    m.green := t.light ? 0x3C9A58 : 0x5FBF77, m.red := t.light ? 0xC23A2C : 0xF07A69
+    return m
+}
+SetTheme(name) {
+    SetOpt("theme", name)
+    UseTheme()
+    DarkApp()
+    for g in [ui, routeWin]
+        if (g)
+            g.BackColor := Hex(SHADE.bg), DarkWindow(g)
+    for ctl, back in Recolour.boxes
+        try ctl.Opt("Background" Hex(SHADE.%back%)), ctl.SetFont("c" Hex(SHADE.text))
+    ; changing the font resets where the numbers sit
+    for ctl, rc in Recolour.fits
+        try SendMessage(0xB3, 0, rc, ctl)
+    DarkBars(c["log"]), DarkBars(c["help"])
+    ; what you're looking at first, then the rest
+    here := Map()
+    for part in pageParts[curPage]
+        if (part is Widget)
+            here[part.ctl.Hwnd] := 1, part.Paint()
+    for h, me in Widget.all.Clone()
+        if (!here.Has(h))
+            try me.Paint()
+    DllCall("RedrawWindow", "Ptr", ui.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x185)
+}
+; Edit boxes and lists, which Windows draws, and which of the app's colours sits behind them
+class Recolour {
+    static boxes := Map(), fits := Map()
+}
+
+; --- Themes
+BuildThemes() {
+    NewPage("Themes", "Click one to use it. " THEMES.Length " to pick from.")
+    On(PushButton(ui, 790, 12, 130, 34, "Surprise me", "plain", RandomTheme))
+    c["tchip"] := []
+    for i, t in THEMES
+        c["tchip"].Push(On(Widget(ui, 196 + Mod(i - 1, 4) * 182.6, 82 + (i - 1) // 4 * 55.6, 176, 50, DrawTheme.Bind(i), PickTheme.Bind(i))))
+}
+; Each one is drawn in its own colours, like a tiny copy of the app
+DrawTheme(i, cv, me) {
+    t := THEMES[i], m := ThemeColours(t), mine := t.name = ThemeNow().name
+    cv.Box(0, 0, 176, 50, 10, mine ? SHADE.text : me.hover ? SHADE.muted : SHADE.line)
+    e := mine ? 2.5 : 1
+    cv.Box(e, e, 176 - 2 * e, 50 - 2 * e, 9, m.bg)
+    cv.Box(e, e, 34, 50 - 2 * e, 9, m.side)
+    cv.Hexagon(18, 16, 7, m.honey)
+    cv.Box(11, 29, 14, 3, 1.5, m.dim), cv.Box(11, 36, 10, 3, 1.5, m.dim)
+    cv.Box(42, 7, 127, 36, 6, m.card)
+    cv.Text(t.name, 51, 8, 116, 19, 12, m.text, true)
+    cv.Box(51, 31, 42, 6, 3, m.honey), cv.Box(97, 31, 26, 6, 3, m.raised), cv.Box(127, 31, 16, 6, 3, m.off)
+    if (mine)
+        cv.Dot(157, 34, 6.5, m.honey), cv.Line([[154, 34], [156.3, 36.4], [160.2, 31.8]], m.ink, 1.7)
+}
+PickTheme(i, *) => SetTheme(THEMES[i].name)
+RandomTheme() {
+    loop
+        t := THEMES[Random(1, THEMES.Length)]
+    until (t.name != ThemeNow().name)
+    SetTheme(t.name)
+}
+; The picture on the right of the Home page. k fades it out towards the middle
+DrawArt(cv, x0, y0, w, h) {
+    tone(k) => Blend(SHADE.card, SHADE.honey, k)
+    rnd(n) => Mod(Abs(Sin(n * 12.9898) * 43758.5453), 1)       ; the same "random" numbers every time
+    switch SHADE.art {
+        case "hex":
+            Loop 5 {
+                cl := A_Index - 1
+                Loop 5 {
+                    hy := y0 + (A_Index - 1) * 45 + (Mod(cl, 2) ? 22 : 0) - 8
+                    if (hy >= y0 + 24 && hy <= y0 + h - 24)
+                        cv.Hexagon(x0 + w - 28 - cl * 39, hy, 21, tone((0.4 - cl * 0.075) * (Mod(cl + A_Index, 3) ? 1 : 0.5)))
+                }
+            }
+        case "flowers":
+            for q in [[178, 38, 17, 0.5], [128, 92, 20, 0.36], [186, 108, 13, 0.42], [76, 44, 14, 0.24], [58, 112, 11, 0.16]] {
+                Loop 5
+                    cv.Dot(x0 + q[1] + q[3] * 0.72 * Cos((A_Index * 72 - 90) * 0.0174533), y0 + q[2] + q[3] * 0.72 * Sin((A_Index * 72 - 90) * 0.0174533), q[3] * 0.52, tone(q[4]))
+                cv.Dot(x0 + q[1], y0 + q[2], q[3] * 0.42, tone(q[4] * 0.45))
+            }
+        case "bubbles":
+            for q in [[176, 40, 25, 0.42], [120, 88, 31, 0.3], [184, 108, 17, 0.36], [70, 40, 16, 0.2], [52, 110, 11, 0.16], [112, 26, 9, 0.28], [150, 128, 8, 0.4]]
+                cv.Dot(x0 + q[1], y0 + q[2], q[3], tone(q[4])), cv.Dot(x0 + q[1] - q[3] * 0.32, y0 + q[2] - q[3] * 0.34, q[3] * 0.2, tone(Min(0.8, q[4] * 1.8)))
+        case "stripes":
+            Loop 7
+                bh := h * (0.3 + 0.62 * rnd(A_Index + 3)), cv.Box(x0 + 22 + (A_Index - 1) * 27, y0 + h - 14 - Min(bh, h - 28), 15, Min(bh, h - 28), 7.5, tone(0.1 + A_Index * 0.055))
+        case "stars":
+            Loop 26 {
+                sx := x0 + 8 + rnd(A_Index) * (w - 24), sy := y0 + 12 + rnd(A_Index + 50) * (h - 26), q := 1.2 + 4.6 * rnd(A_Index + 90) ** 2, k := 0.2 + 0.55 * (sx - x0) / w
+                cv.Poly([[sx, sy - q * 1.9], [sx + q * 0.5, sy - q * 0.5], [sx + q * 1.9, sy], [sx + q * 0.5, sy + q * 0.5], [sx, sy + q * 1.9], [sx - q * 0.5, sy + q * 0.5], [sx - q * 1.9, sy], [sx - q * 0.5, sy - q * 0.5]], tone(k))
+            }
+        case "snow":
+            for q in [[172, 46, 24, 0.6], [108, 92, 19, 0.42], [180, 112, 14, 0.5], [60, 44, 13, 0.28], [44, 108, 9, 0.2]]
+                Loop 3 {
+                    a := (A_Index * 60 - 30) * 0.0174533, ax := q[3] * Cos(a), ay := q[3] * Sin(a)
+                    cv.Line([[x0 + q[1] - ax, y0 + q[2] - ay], [x0 + q[1] + ax, y0 + q[2] + ay]], tone(q[4]), 2)
+                    for e in [-1, 1]
+                        for z in [-0.6, 0.6]
+                            cv.Line([[x0 + q[1] + e * ax * 0.55, y0 + q[2] + e * ay * 0.55], [x0 + q[1] + e * (ax * 0.55 + q[3] * 0.32 * Cos(a + z)), y0 + q[2] + e * (ay * 0.55 + q[3] * 0.32 * Sin(a + z))]], tone(q[4]), 1.6)
+                }
     }
-}
-PickAccent(me, x, y) {
-    SetOpt("accent", Clamp(Floor((x + 1) / 32) + 1, 1, ACCENTS.Length))
-    UseAccent()
-    for h, w2 in Widget.all.Clone()
-        w2.Paint()
 }
 
 ; --- My bees
@@ -1142,7 +1289,7 @@ DrawBee(i, cv, me) {
     if (mine)
         cv.Line([[14, 19], [17, 22.5], [22.5, 15.5]], b.col = "w" ? 0x3A3020 : 0xFFFFFF, 2)
     cv.Text(b.name, 34, 3, 102, 18, 13, mine ? SHADE.text : SHADE.muted, mine)
-    cv.Text(b.drops = "" ? "no tokens" : b.drops, 34, 19, 104, 15, 10, mine ? SHADE.muted : 0x7D7667)
+    cv.Text(b.drops = "" ? "no tokens" : b.drops, 34, 19, 104, 15, 10, mine ? SHADE.muted : SHADE.dim)
 }
 ClickBee(i, me, *) {
     name := BEES[i].name, out := ""
@@ -1222,11 +1369,11 @@ TokenLoops(st, at) {
 DrawNav(name, cv, me) {
     here := name = curPage
     if (here || me.hover)
-        cv.Box(10, 2, 156, 32, 8, here ? SHADE.raised : 0x1F1C17)
+        cv.Box(10, 1, 156, 31, 8, here ? SHADE.raised : Blend(SHADE.side, SHADE.text, 0.05))
     if (here)
-        cv.Box(10, 9, 3, 18, 1.5, SHADE.honey)
-    DrawIcon(cv, name, 30, 18, here ? SHADE.honey : SHADE.muted)
-    cv.Text(name, 50, 0, 114, 35, 14, here ? SHADE.text : SHADE.muted, here)
+        cv.Box(10, 8, 3, 17, 1.5, SHADE.honey)
+    DrawIcon(cv, name, 30, 16.5, here ? SHADE.honey : SHADE.muted)
+    cv.Text(name, 50, 0, 114, 32, 14, here ? SHADE.text : SHADE.muted, here)
 }
 ; Little line drawings for the menu, about 16 across, centred on x, y
 DrawIcon(cv, name, x, y, col2) {
@@ -1253,6 +1400,11 @@ DrawIcon(cv, name, x, y, col2) {
         case "Options":
             for k, dx in [-3, 3, -1]
                 cv.Line(P(-7, (k - 2) * 5, 7, (k - 2) * 5), col2, 1.5), cv.Dot(x + dx, y + (k - 2) * 5, 2.4, col2)
+        case "Themes":
+            cv.Dot(x, y, 7.5, col2)
+            for q in [[-3.2, -2.6], [1.2, -4], [4, -0.6]]
+                cv.Dot(x + q[1], y + q[2], 1.5, SHADE.side)
+            cv.Dot(x + 1.8, y + 4.2, 2.6, SHADE.side)
         case "Results": cv.Box(x - 7, y, 4, 7, 1, col2), cv.Box(x - 2, y - 7, 4, 14, 1, col2), cv.Box(x + 3, y - 3, 4, 10, 1, col2)
         case "Log":
             for k, wide in [7, 3, 6]
@@ -1274,11 +1426,14 @@ RunTime() {
     return Format("{}:{:02}:{:02}", s // 3600, Mod(s // 60, 60), Mod(s, 60))
 }
 DrawFlower(cv, x, y, cols, dim := false) {
+    if (SHADE.light && !dim)      ; an edge, so white flowers show up on white
+        Loop 5
+            cv.Dot(x + 5 * Cos((A_Index * 72 - 90) * 0.0174533), y + 5 * Sin((A_Index * 72 - 90) * 0.0174533), 4.6, SHADE.off)
     Loop 5 {
         a := (A_Index * 72 - 90) * 0.0174533
-        cv.Dot(x + 5 * Cos(a), y + 5 * Sin(a), 3.7, dim ? 0x6B6456 : cols[Mod(A_Index, cols.Length) + 1])
+        cv.Dot(x + 5 * Cos(a), y + 5 * Sin(a), 3.7, dim ? SHADE.dim : cols[Mod(A_Index, cols.Length) + 1])
     }
-    cv.Dot(x, y, 2.9, dim ? 0x4A443A : 0xFFE9A8)
+    cv.Dot(x, y, 2.9, dim ? SHADE.off : 0xFFE9A8)
 }
 
 ; --- Fields
@@ -1393,7 +1548,7 @@ DrawFieldMap(cv, me) {
     if (opt["bg"])
         pts := [[x0 + w / 2, y0 + h / 2]]
     if (pts.Length > 1 && f.pat != 8)
-        cv.Line(pts, SHADE.honey, 1.8)
+        cv.Line(pts, SHADE.light ? 0xFFD257 : SHADE.honey, 1.8)
     if (f.spr && opt["sprSlot"] && opt["sprCount"] > 1)
         for spot in SprinklerSpots(f.name) {
             sx := x0 + (size[1] / 2 + spot[1]) * k, sy := y0 + (size[2] / 2 - spot[2]) * k
@@ -1491,7 +1646,7 @@ DrawStopChip(i, cv, me) {
     j := jobs[i], here := i = selJob, ready := HasRoute("stop", j.name)
     cv.Box(0, 0, 196, 46, 10, me.hover ? SHADE.hover : here ? SHADE.raised : SHADE.card, here ? SHADE.honey : -1)
     cv.Text(j.name, 14, 5, 138, 20, 12, j.on ? SHADE.text : SHADE.muted, j.on)
-    cv.Text(ready ? "Every " j.mins " min" : "No route yet", 14, 23, 136, 17, 11, ready ? SHADE.muted : 0x8A7440)
+    cv.Text(ready ? "Every " j.mins " min" : "No route yet", 14, 23, 136, 17, 11, ready ? SHADE.muted : Blend(SHADE.card, SHADE.honey, SHADE.light ? 0.85 : 0.6))
     DrawSwitch(cv, 152, 13, j.on)
 }
 ClickStop(i, me, x, y) {
@@ -1616,8 +1771,8 @@ BuildOptions() {
         y += 29
     }
     On(Card(ui, 564, 332, 356, 160, "Keys"))
-    On(Label(ui, 578, 508, 130, 30, "App colour", 13, -1, false, 0, k))
-    On(Widget(ui, 714, 508, 192, 30, DrawAccents, PickAccent, k))
+    On(Label(ui, 578, 508, 130, 30, "Theme", 13, -1, false, 0, k))
+    On(PushButton(ui, 742, 509, 164, 28, "Pick a theme", "plain", () => OpenPage("Themes"), k))
     On(Card(ui, 564, 500, 356, 46))
     On(PushButton(ui, 564, 550, 356, 28, "Reset all settings", "quiet", ResetSettings))
 }
@@ -1736,9 +1891,9 @@ Short(n) {
 BuildText() {
     for d in [["Log", "What it's been doing, newest first.", ""], ["Help", "How everything works.", HelpText()]] {
         NewPage(d[1], d[2])
-        e := ui.AddEdit("x210 y94 w704 h476 ReadOnly +VScroll -E0x200 Background" Hex(SHADE.card) " c" Hex(d[1] = "Log" ? 0xD8D0BE : SHADE.text), d[3])
+        e := ui.AddEdit("x210 y94 w704 h476 ReadOnly +VScroll -E0x200 Background" Hex(SHADE.card) " c" Hex(SHADE.text), d[3])
         e.SetFont("s10", "Segoe UI")
-        DarkBars(e)
+        DarkBars(e), Recolour.boxes[e] := "card"
         c[d[1] = "Log" ? "log" : "help"] := On(e)
         On(Card(ui, 196, 84, 724, 496))
     }
@@ -3090,7 +3245,7 @@ OpenBuilder(kind, name) {
     Label(win, 20, 14, 560, 28, "Route to " name, 18, -1, true)
     Label(win, 20, 42, 560, 22, "Tick what to do. It starts at your hive and goes down the list.", 13, SHADE.muted)
     lv := win.AddListView("x20 y76 w320 h372 Checked -Multi -Hdr NoSort -E0x200 Background" Hex(SHADE.card) " c" Hex(SHADE.text), ["Do this", "Seconds"])
-    DarkBars(lv)
+    DarkBars(lv), Recolour.boxes[lv] := "card"
     lv.ModifyCol(1, 232), lv.ModifyCol(2, 60)
     names := []
     for a in ACTIONS

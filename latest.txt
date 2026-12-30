@@ -1,7 +1,5 @@
-5.0.0
-9cbce8895be5162e5dfa360d8b181f2de3c1db561f7babe1b07b6d390fc80943
-0e026296dacb5e194b08e5eb324346e006167211e5975a41f4ef9dc856bebfc7
-- New Home page with live honey, speed and bag
-- My bees page: pick your bees and it loops back for their tokens
-- Notices if it's gone off the field and lines up again
-- New icons and 6 app colours to pick from
+5.1.0
+6fe1eab5f7ae3ebbfab8740f59d28327e424a2d8d1d2ce3420547cc9d4f5b107
+cd78b305c0773626478ba177c96e9f77f7245a1b6f6db1d701c064c1e030b046
+- 36 themes to pick from, with a new Themes page
+- A Surprise me button that picks one for you
