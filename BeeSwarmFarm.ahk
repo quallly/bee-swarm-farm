@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 6.1.0
+;@Ahk2Exe-SetVersion 6.1.1
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "6.1.0"
+VERSION := "6.1.1"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -3756,9 +3756,9 @@ LoadQuests() {
         if (A_Index = 1)
             tasksAt := A_LoopField
         p := StrSplit(A_LoopField, "|")
-        if (p[1] = "Q" && p.Length > 1)
+        if (p.Length > 1 && p[1] = "Q")
             questList.Push({title: p[2], tasks: []})
-        else if (p[1] = "T" && p.Length > 4 && questList.Length)
+        else if (p.Length > 4 && p[1] = "T" && questList.Length)
             questList[questList.Length].tasks.Push({text: p[5], count: p[4], pct: Num(p[2], 0), done: Num(p[3], 0)})
     }
 }

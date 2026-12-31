@@ -1,6 +1,6 @@
-6.1.0
-d165ad7fbc86dc0c7816d34e2075fe3b7e3d9e41b06a5574e6e0b17bb2ca9cd8
-db3c2f2945a980af9920976bd27e187174082ff839b8cfb6657fbb4d48967686
+6.1.1
+2ed4900e32580cb148f3536834d5c70f01436d8b558ab6696dbfd76e448034d8
+bce060cd1efdb0c1febe904cd9aac57df5271bfca6cb34e22da20141eca07f15
+- Fixed the Invalid index error when opening the macro
 - The Quests page is much easier to read
-- Quest names and spelling come out right
 - Pick which quests to do with a switch each, or do only one
