@@ -1,4 +1,4 @@
-6.0.0
-61b1d5c3ba5eedf98bb18d5fb416902b922c7633d6d0edd5c64be1cb48d1a247
-b13ea68234b5d9db3e8338150f76fb0f1a405288729d304c9ae5ca5bd702ec28
+6.0.1
+b9392420731817c3cc3c84dcc4d1b0bb8ff26d9ac3f92ab0e0020a9ecc419c44
+58dbfb36c28d4547fff1d5bf4d6d223311fcee632c1a53e7e86a523f4719d275
 - Auto quests: reads your quest menu and farms the fields your quests need

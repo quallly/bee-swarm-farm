@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 6.0.0
+;@Ahk2Exe-SetVersion 6.0.1
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "6.0.0"
+VERSION := "6.0.1"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -280,7 +280,7 @@ Loop Parse, "Basic|w|Common||0`n"
     BEES.Push({name: b[1], col: b[2], rare: b[3], drops: b[4], life: Integer(b[5])})
 }
 ; Letters in the quest menu: which one, how wide, and what it looks like (8 across, 14 down)
-QUESTLETTERS := [["An", 8, "000EF000000FF700007FFE0000EFDF0000FC5F6006F50FD00DFEDFF00FFFFFF56F6000FCCF0000DFFC00006F000000000000000000000000"], ["4/8", 24, "055052D30A5083F80D5065490E50855A595053F7865445FAA4560639EFA807076A770639045704F9047500D3000000000000000000000000"]
+QUESTLETTERS := [["A", 8, "000EF000000FF700007FFE0000EFDF0000FC5F6006F50FD00DFEDFF00FFFFFF56F6000FCCF0000DFFC00006F000000000000000000000000"], ["nt", 11, "00000084000002C4000002C4BEFB1BFFBEAF56FBB70882C4B70792C4B70792C4B70792C4B70792BDB707917F000000000000000000000000"], ["4/8", 24, "055052D30A5083F80D5065490E50855A595053F7865445FAA4560639EFA807076A770639045704F9047500D3000000000000000000000000"]
     , ["!", 2, "CCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFBBBBEEEE9999CCCC7777AAAA5555888800000000222244447777AAAA000000000000000000000000"]
     , ["!", 1, "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0000000099999999FFFFFFFF000000000000000000000000"]
     , [",", 1, "000000000000000000000000000000000000000000000000000000000000000000000000AAAAAAAAFFFFFFFF888888880000000000000000"]
@@ -3230,14 +3230,14 @@ ReadQuests() {
             break
         page := QuestPage(x, y, h)
         still := page.key = was ? still + 1 : 0
-        if (still >= 2)         ; two turns of the wheel and nothing moved: the bottom
+        if (still >= 4)         ; four turns of the wheel and nothing moved: the bottom
             break
         was := page.key
         for t in page.list
             if (!had.Has(t.text))
                 had[t.text] := 1, found.Push(t)
         SendEvent "{WheelDown}"
-        Wait(450)
+        Wait(still ? 250 : 450)
     }
     if (opened) {
         MouseMove x + 84, y + 105 + down, 5
