@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 6.2.0
+;@Ahk2Exe-SetVersion 6.3.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "6.2.0"
+VERSION := "6.3.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -707,6 +707,9 @@ QUESTLETTERS := [["l", 1, "66666666FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF
     , ["owe", 24, "0000000000000000000000008B8558B6BD7667B9977AA657957CE7FD956BC6B6883AA371AE19A1EA36045095000000000000000000000000"]
     , ["owb", 24, "0000003000000250000002508B8549F7BD8768DB977AA768957BE759957AD559884AB368AE28A2EA360451C5000000000000000000000000"]]
 ; Words that turn up in quests, to check the spelling against
+; Which fields give which colour of pollen. The mixed ones only get used by quests that name them, or that want tokens
+FIELDCOLOURS := [["Red", ["Mushroom", "Strawberry", "Rose", "Pepper Patch"]], ["Blue", ["Blue Flower", "Bamboo", "Pine Tree Forest", "Stump"]]
+    , ["White", ["Sunflower", "Dandelion", "Spider", "Pineapple Patch", "Pumpkin Patch", "Coconut"]], ["Mixed", ["Clover", "Cactus", "Mountain Top"]]]
 QUESTWORDS := "Mashed Patrol Tabbouleh Plenty Pumpkins Plundering Stroll Triple Trek Whole Lot Triptych Boogie Sun Dand Mush Pump Mount Bluf Spide Straw Pinap Clove Cact Pepp Jam Dance Buck Swing Rock Rumble Ramble Romp Jamboree Shuffle Parade Picnic Problem Project "
     . "A Abilities Ability Activate Advanced Adventure All Amount An Ancient Angel Annihilation Ant Ants Any Aphid Army Aromatic "
     . "Art Assault Attack Autumn Baby Badge Badges Bag Balloon Balloons Bamboo Bamboos Basic Battle Battles Bean Beans Bear "
@@ -797,11 +800,11 @@ Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
 fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
-grow := 1, statusText := "Ready", ui := 0, routeWin := 0, questList := [], tasksAt := "", questSel := 1, questTop := 0, questTries := Map(), lastKey := 0, patient := false, hiveSeen := false, resets := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
+grow := 1, statusText := "Ready", ui := 0, routeWin := 0, questList := [], tasksAt := "", questSel := 1, questTop := 0, questTries := Map(), questPick := false, questTurn := 0, lastKey := 0, patient := false, hiveSeen := false, resets := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", "", "anim", 1, "quests", 0, "questMins", 10, "questRed", "Rose", "questBlue", "Pine Tree Forest", "questWhite", "Spider", "questsOff", ""
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", "", "anim", 1, "quests", 0, "questMins", 10, "questsOff", "", "questSkip", ""
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -2306,9 +2309,7 @@ TickFields(v) {
 ; --- Quests
 BuildQuests() {
     NewPage("Quests", "Switch on the quests you want. It farms the fields they need.")
-    k := SHADE.card, names := []
-    for f in FIELDNAMES
-        names.Push(f)
+    k := SHADE.card
     c["qhead"] := On(Widget(ui, 210, 92, 330, 28, DrawQuestHead, 0, k))
     c["qrow"] := []
     Loop 8
@@ -2316,16 +2317,13 @@ BuildQuests() {
     c["qbar"] := On(Widget(ui, 541, 124, 6, 444, DrawQuestBar, 0, k))
     On(Card(ui, 196, 84, 356, 496))
     c["qonly"] := On(PushButton(ui, 762, 92, 146, 28, "Only do this one", "plain", OnlyThisQuest, k))
-    c["qinfo"] := On(Widget(ui, 564, 84, 356, 302, DrawQuestInfo))
+    c["qinfo"] := On(Widget(ui, 564, 84, 356, 302, DrawQuestInfo, ClickQuestField))
     ; settings
     c["quests"] := On(Switch2(ui, 578, 404, 328, "Do my quests when I press Start", opt["quests"], (v) => SetOpt("quests", v), k))
     On(Label(ui, 578, 436, 200, 28, "Minutes in a field each time", 13, -1, false, 0, k))
     c["questMins"] := On(Stepper(ui, 796, 436, 110, opt["questMins"], 2, 60, (v) => SetOpt("questMins", v), 1, 0, k))
-    for i, d in [["questRed", "Red pollen"], ["questBlue", "Blue pollen"], ["questWhite", "White pollen"]] {
-        On(Label(ui, 578 + (i - 1) * 111, 468, 106, 20, d[2], 12, SHADE.muted, false, 0, k))
-        c[d[1]] := On(Picker(ui, 578 + (i - 1) * 111, 488, 106, names, 1, ((id, p) => (SetOpt(id, p.Text), PaintQuests())).Bind(d[1]), k))
-        c[d[1]].Text := opt[d[1]]
-    }
+    On(Label(ui, 578, 476, 180, 34, "Fields quests can use", 13, -1, false, 0, k))
+    c["qpick"] := On(PushButton(ui, 766, 478, 140, 32, "Choose fields", "plain", PickQuestFields, k))
     On(PushButton(ui, 578, 526, 328, 40, "Read my quests now", "plain", TestQuests, k))
     On(Card(ui, 564, 394, 356, 186))
     OnMessage(0x20A, QuestWheel)
@@ -2335,12 +2333,66 @@ QuestOn(q) => InStr("|" opt["questsOff"] "|", "|" q.title "|", true) ? false : t
 FieldsFor(q) {
     out := []
     for t in q.tasks
-        if (!t.done && (f := TaskField(t)) != "" && !Has(out, f))
-            out.Push(f)
+        if (!t.done)
+            for f in TaskFields(t)
+                if (!Has(out, f))
+                    out.Push(f)
     return out
 }
+; Ticking which fields quests are allowed to use
+PickQuestFields() {
+    global questPick := !questPick
+    PaintQuests()
+}
+FieldOk(name) => InStr("|" opt["questSkip"] "|", "|" name "|") ? false : true
+QuestFieldSpots() {
+    static spots := 0
+    if (spots)
+        return spots
+    spots := []
+    for g, group in FIELDCOLOURS {
+        x := g < 3 ? 16 : 186, y := g = 2 ? 155 : g = 4 ? 199 : 42
+        spots.Push({head: group[1], x: x, y: y})
+        for name in group[2]
+            spots.Push({name: name, x: x, y: y + 20 + (A_Index - 1) * 22})
+    }
+    return spots
+}
+DrawFieldPicker(cv) {
+    n := 0
+    for f in FIELDNAMES
+        n += FieldOk(f)
+    cv.Text("Fields quests can use", 16, 8, 176, 28, 15, SHADE.text, true)
+    for p in QuestFieldSpots() {
+        if (p.HasProp("head")) {
+            cv.Text(p.head = "Mixed" ? "Mixed" : p.head " pollen", p.x, p.y, 150, 20, 12, SHADE.muted, true)
+            continue
+        }
+        on := FieldOk(p.name), short := !EnoughBees(p.name)
+        cv.Box(p.x, p.y + 3, 17, 17, 5, on ? SHADE.honey : SHADE.raised)
+        if (on)
+            cv.Line([[p.x + 4.5, p.y + 11.5], [p.x + 7.5, p.y + 14.5], [p.x + 12.5, p.y + 8.5]], SHADE.card, 2)
+        cv.Text(p.name = "Pine Tree Forest" ? "Pine Tree" : p.name, p.x + 25, p.y, 125, 23, 13, on && !short ? SHADE.text : SHADE.muted)
+        if (short)
+            cv.Text(BEESNEEDED[p.name] " bees", p.x + 86, p.y, 68, 23, 11, SHADE.red, false, 2)
+    }
+}
+ClickQuestField(me, x, y) {
+    if (!questPick)
+        return
+    for p in QuestFieldSpots()
+        if (p.HasProp("name") && x >= p.x - 4 && x < p.x + 156 && y >= p.y && y < p.y + 22) {
+            out := "", was := FieldOk(p.name)
+            for f in FIELDNAMES
+                if (f = p.name ? was : !FieldOk(f))
+                    out .= (out = "" ? "" : "|") f
+            SetOpt("questSkip", out)
+            return PaintQuests()
+        }
+}
 PaintQuests() {
-    c["qonly"].Text := OnlyOne() ? "Do all of them" : "Only do this one"
+    c["qpick"].Text := questPick ? "Done" : "Choose fields"
+    c["qonly"].Text := questPick ? (opt["questSkip"] = "" ? "Untick all" : "Tick all") : OnlyOne() ? "Do all of them" : "Only do this one"
     for id in ["qhead", "qbar", "qinfo"]
         c[id].Paint()
     for row in c["qrow"]
@@ -2367,9 +2419,17 @@ DrawQuestRow(n, cv, me) {
         cv.Dot(21, 26, 5, SHADE.off)
     lit := can.Length && QuestOn(q)
     cv.Text(q.title, 42, 6, can.Length ? 244 : 286, 22, 15, lit || !left ? SHADE.text : SHADE.muted, true)
-    cv.Text(!left ? "All done, go and hand it in" : can.Length ? "Farms " Joined(can) : "Not a farming quest", 42, 27, can.Length ? 244 : 286, 19, 12, !left ? SHADE.green : lit ? SHADE.honey : SHADE.muted)
+    cv.Text(!left ? "All done, go and hand it in" : can.Length ? "Farms " ShortList(can) : CouldFarm(q) ? "Its fields aren't ticked, or need more bees" : "Not a farming quest", 42, 27, can.Length ? 244 : 286, 19, 12, !left ? SHADE.green : lit ? SHADE.honey : SHADE.muted)
     if (can.Length)
         DrawSwitch(cv, 291, 16, QuestOn(q), SwitchAt(me, QuestOn(q)))
+}
+; One or two names, or the first and how many more
+ShortList(list) => list.Length < 3 ? Joined(list) : list[1] " + " (list.Length - 1) " more"
+CouldFarm(q) {
+    for t in q.tasks
+        if (!t.done && TaskKind(t) != "")
+            return true
+    return false
 }
 Joined(list) {
     out := ""
@@ -2399,10 +2459,11 @@ QuestWheel(wp, *) {
     PaintQuests()
 }
 ClickQuest(n, me, x, y) {
-    global questSel
+    global questSel, questPick
     i := n + questTop
     if (i > questList.Length)
         return
+    questPick := false
     questSel := i, q := questList[i]
     if (x > 284 && FieldsFor(q).Length)
         SetQuest(q, !QuestOn(q))
@@ -2423,6 +2484,14 @@ OnlyOne() {
     return n = 1 && questSel <= questList.Length && QuestOn(questList[questSel]) && FieldsFor(questList[questSel]).Length
 }
 OnlyThisQuest() {
+    if (questPick) {            ; the same button ticks or unticks every field
+        out := ""
+        if (opt["questSkip"] = "")
+            for f in FIELDNAMES
+                out .= (A_Index = 1 ? "" : "|") f
+        SetOpt("questSkip", out)
+        return PaintQuests()
+    }
     if (questSel > questList.Length)
         return
     if (!FieldsFor(questList[questSel]).Length && !OnlyOne())
@@ -2435,6 +2504,8 @@ OnlyThisQuest() {
 ; Everything in the quest you clicked, in big writing
 DrawQuestInfo(cv, me) {
     cv.Box(0, 0, 356, 302, 12, SHADE.card)
+    if (questPick)
+        return DrawFieldPicker(cv)
     if (questSel > questList.Length)
         return cv.Text("Click a quest to see what's in it.", 16, 12, 180, 40, 13, SHADE.muted, false, 0, true)
     q := questList[questSel], left := QuestLeft(q)
@@ -2447,12 +2518,14 @@ DrawQuestInfo(cv, me) {
             cv.Text("and " (left - 4) " more", 16, 280, 200, 18, 12, SHADE.muted)
             break
         }
-        f := TaskField(t)
+        can := TaskFields(t), f := can.Length ? can[1] : "", kind := TaskKind(t)
+        why := kind = "" ? "You'll need to do this one" : f != "" ? "Farms " (can.Length = 1 ? f : can.Length " fields") : !EnoughBees(kind) ? "Needs " BEESNEEDED[kind] " bees"
+            : SubStr(kind, 1, 1) = ":" ? "No " (kind = ":any" ? "" : StrLower(SubStr(kind, 2)) " ") "field to use" : kind " isn't ticked"
         cv.Text(t.text, 16, y, 324, 20, 14, SHADE.text)
         cv.Box(16, y + 23, 324, 7, 3.5, SHADE.raised)
         if (t.pct > 2)
             cv.Box(16, y + 23, 3.24 * t.pct, 7, 3.5, f != "" ? SHADE.honey : SHADE.off)
-        cv.Text(f = "" ? "You'll need to do this one" : EnoughBees(f) ? "Farms " f : "Needs " BEESNEEDED[f] " bees", 16, y + 33, 152, 19, 12, f = "" ? SHADE.muted : EnoughBees(f) ? SHADE.honey : SHADE.red)
+        cv.Text(why, 16, y + 33, 162, 19, 12, kind = "" ? SHADE.muted : f != "" ? SHADE.honey : SHADE.red)
         cv.Text((t.count != "" ? t.count "   " : "") t.pct "%", 130, y + 33, 210, 19, 12, SHADE.muted, false, 2)
         y += 58
     }
@@ -3743,7 +3816,7 @@ ReadQuests() {
         LogLine("  quest: " q.title (QuestOn(q) ? "" : " (switched off)"))
         for t in q.tasks
             if (!t.done)
-                LogLine("    " t.text " " t.count " (" t.pct "%) -> " (TaskField(t) = "" ? "not a field" : TaskField(t)))
+                LogLine("    " t.text " " t.count " (" t.pct "%) -> " (TaskKind(t) = "" ? "not a field" : TaskFields(t).Length ? Joined(TaskFields(t)) : "no field ticked, or not enough bees"))
     }
     SaveQuests()
     if (curPage = "Quests")
@@ -4091,8 +4164,8 @@ LooksLike(text, words) {
     }
     return best
 }
-; The field that gets a quest done, or "" if it isn't one for farming
-TaskField(t) {
+; The field a quest names, or :Red, :Blue, :White or :any for ones where you can choose. "" if it isn't for farming
+TaskKind(t) {
     if (t.HasProp("field"))
         name := t.field
     else {
@@ -4104,7 +4177,7 @@ TaskField(t) {
             if (RegExMatch(t.text, "i)\b(goo|hub)\b"))        ; goo needs gumdrops, so it's not something walking about gets
                 name := ""
             else if (name = "")
-                for d in [["red pollen", ":questRed"], ["blue pollen", ":questBlue"], ["white pollen", ":questWhite"]
+                for d in [["red pollen", ":Red"], ["blue pollen", ":Blue"], ["white pollen", ":White"]
                     , ["honey tokens", ":any"], ["focus tokens", ":any"], ["haste tokens", ":any"], ["token link tokens", ":any"], ["pollen", ":any"]]
                     if (LooksLike(t.text, d[1]) >= 0.85) {
                         name := d[2]
@@ -4113,23 +4186,31 @@ TaskField(t) {
         }
         t.field := name
     }
-    if (name = ":any") {
-        for f in fields
-            if (f.on && EnoughBees(f.name))
-                return f.name
-        return EnoughBees(opt["questWhite"]) ? opt["questWhite"] : "Sunflower"
-    }
-    return SubStr(name, 1, 1) = ":" ? opt[SubStr(name, 2)] : name
+    return name
+}
+; Every field that could do this one: ticked on the Quests page, and you've enough bees for it
+TaskFields(t) {
+    kind := TaskKind(t), out := []
+    if (kind = "")
+        return out
+    if (SubStr(kind, 1, 1) != ":")
+        return FieldOk(kind) && EnoughBees(kind) ? [kind] : out
+    for group in FIELDCOLOURS
+        if (kind = ":any" || kind = ":" group[1])
+            for f in group[2]
+                if (FieldOk(f) && EnoughBees(f))
+                    out.Push(f)
+    return out
 }
 ; The next field to farm for quests: the one closest to done. Gives up on one that isn't moving after 3 goes
 NextQuestField() {
+    global questTurn
     best := 0, tired := []
     for qq in questList {
         if (!QuestOn(qq))
             continue
         for t in qq.tasks {
-            f := t.done ? "" : TaskField(t)
-            if (f = "" || !EnoughBees(f))
+            if (t.done || !TaskFields(t).Length)
                 continue
             t.key := qq.title "|" t.text
             ; the number is better than the percent, as a big quest can take hours to go up 1%
@@ -4155,7 +4236,8 @@ NextQuestField() {
     if (!best)
         return 0
     questTries[best.key].goes += 1
-    name := TaskField(best)
+    ; a different one of the ticked fields each go
+    can := TaskFields(best), name := can[Mod(questTurn++, can.Length) + 1]
     Status("Quest: " best.text)
     for f in fields
         if (f.name = name)
@@ -5300,7 +5382,7 @@ If your bag stops filling for over a minute, it guesses it's off the field and l
 QUESTS
 On the Quests page, press Read my quests now. Your quests show up with a switch each, so leave on the ones you want. Click one to see what's in it.
 Only do this one switches the rest off. Then turn on Do my quests and press Start.
-It reads your quests again before each go in a field, and does whichever is nearest to done first. For red, blue or white pollen it uses the fields you pick on that page.
+It reads your quests again before each go in a field, and does whichever is nearest to done first. Press Choose fields to tick the fields quests can use. For red, blue or white pollen it takes turns between the ones you ticked, and it never goes to one you unticked.
 It only does collecting quests. You still need to fight, craft and hand quests in yourself.
 
 HOW MANY BEES

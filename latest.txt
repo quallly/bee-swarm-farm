@@ -1,6 +1,5 @@
-6.2.0
-d5299136a3167d6176f7f8070e306880f5ecb9ce117be04d1cddf284ff9189ad
-596d23cacd079be9f181fac33247bbd21e0ea587d1c9bd0e3b879332a2832ce8
-- Going back to the hive fixes itself: lines up again if it misses, checks resets worked, and presses E again if honey isn't being made
-- Works out which hive you're at if the number is wrong
-- Quests read quicker, with no repeats
+6.3.0
+bfefccfbe9f3c9572b22d465096f36f8c557720f6d1029f7810121079dd0b902
+63a000f51370ad482a915dba9e34cde79823449715ab40d123e35e7d224acd11
+- Quests: tick exactly which fields it can use, from all 17
+- Red, blue and white pollen quests take turns between the fields you ticked
