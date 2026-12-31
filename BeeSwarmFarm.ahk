@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 5.2.1
+;@Ahk2Exe-SetVersion 6.0.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "5.2.1"
+VERSION := "6.0.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -212,7 +212,7 @@ FLOWERS := Map("Sunflower", [0xFFD23F], "Dandelion", [0xF7F3E8], "Mushroom", [0x
     , "Strawberry", [0xE05A4E], "Spider", [0xF7F3E8], "Bamboo", [0x5A9BF0], "Pineapple Patch", [0xFFD23F], "Stump", [0x5A9BF0]
     , "Cactus", [0xE05A4E, 0x5A9BF0], "Pumpkin Patch", [0xF08C3A], "Pine Tree Forest", [0x5A9BF0], "Rose", [0xE05A4E]
     , "Mountain Top", [0xE05A4E, 0x5A9BF0], "Coconut", [0xF7F3E8], "Pepper Patch", [0xE05A4E])
-PAGES := ["Home", "Fields", "My bees", "Extra stops", "Hotbar", "Options", "Themes", "Results", "Log", "Help"]
+PAGES := ["Home", "Fields", "My bees", "Quests", "Extra stops", "Hotbar", "Options", "Themes", "Results", "Log", "Help"]
 
 
 ; What the numbers on the honey bar look like: 8 across, 12 down, then how wide each is for its height
@@ -279,6 +279,138 @@ Loop Parse, "Basic|w|Common||0`n"
     b := StrSplit(A_LoopField, "|")
     BEES.Push({name: b[1], col: b[2], rare: b[3], drops: b[4], life: Integer(b[5])})
 }
+; Letters in the quest menu: which one, how wide, and what it looks like (8 across, 14 down)
+QUESTLETTERS := [["An", 8, "000EF000000FF700007FFE0000EFDF0000FC5F6006F50FD00DFEDFF00FFFFFF56F6000FCCF0000DFFC00006F000000000000000000000000"], ["4/8", 24, "055052D30A5083F80D5065490E50855A595053F7865445FAA4560639EFA807076A770639045704F9047500D3000000000000000000000000"]
+    , ["!", 2, "CCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFBBBBEEEE9999CCCC7777AAAA5555888800000000222244447777AAAA000000000000000000000000"]
+    , ["!", 1, "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF0000000099999999FFFFFFFF000000000000000000000000"]
+    , [",", 1, "000000000000000000000000000000000000000000000000000000000000000000000000AAAAAAAAFFFFFFFF888888880000000000000000"]
+    , [",", 2, "000000000000000000000000000000000000000000000000000000000000000000000000444466668888FFFF000066660000000000000000"]
+    , [",", 2, "00000000000000000000000000000000000000000000000000000000000000000000000088882222EEEE9999444411110000000000000000"]
+    , [".", 2, "000000000000000000000000000000000000000000000000000000000000000000000000222244447777AAAA000000000000000000000000"]
+    , [".", 2, "00000000000000000000000000000000000000000000000000000000000000000000000099993333EEEE6666000000000000000000000000"]
+    , [".", 1, "00000000000000000000000000000000000000000000000000000000000000000000000088888888FFFFFFFF000000000000000000000000"]
+    , ["/", 7, "000003AF000005E500005CC000017C300007D900002A910000AC600004C600000DB400007E400000F8200000000000000000000000000000"]
+    , ["/", 7, "0000016F000004EA000039D000006D700004BB000009B500007D900000B9300009D600002D610000DC300000000000000000000000000000"]
+    , ["/", 8, "000000F500000AF000000F300000CD000001F100000DB000003F000000F9000005F000000F7000007F000000000000000000000000000000"]
+    , ["0", 7, "00AEFB300DFEEFD2BE4004FFFD40029FF920015FF720014FF920015FFC30029FBE4004FF0DFEEFD301AEFC30000000000000000000000000"]
+    , ["0", 8, "006FFE1006FFEFF00FF003FA1F8000FF5F3000BF5F20009F5F3000BF2F7000FF0FF002FA07FFEFF0007FFE20000000000000000000000000"]
+    , ["0", 8, "009FFB000CFFFFF01FB008F47F2000FAAF0000FDBF0000FEAF0000FE7F1000FA1FB008F50CFFFFF000AFFC00000000000000000000000000"]
+    , ["0", 8, "00CFF8000FFEFFA06F600DF0DF0004F5FE0000F8FD0000F9FE0000F8DF0004F57F600DF00FFFFFA000CFF900000000000000000000000000"]
+    , ["0", 7, "04CFE9005EFEEFD0FF4005E9F82004EFF30003BFF200029FF30003BFF72004EFFF4004E95EFEEFD004CFE900000000000000000000000000"]
+    , ["1", 2, "6666FFFFFFFFFFFF8888FFFF4444FFFF4444FFFF4444FFFF4444FFFF4444FFFF4444FFFF4444FFFF4444FFFF000000000000000000000000"]
+    , ["1", 3, "00388DFF559FFFFF003AADFF00266CFF00266CFF00266CFF00266CFF00266CFF00266CFF00266CFF00266CFF000000000000000000000000"]
+    , ["1", 3, "226FFDCCFFFFFDCC337FFDCC005FFDCC005FFDCC005FFDCC005FFDCC005FFDCC005FFDCC005FFDCC005FFDCC000000000000000000000000"]
+    , ["1", 3, "004CCEFFAACFFFFF115DDEFF004BBEFF004BBEFF004BBEFF004BBEFF004BBEFF004BBEFF004BBEFF004BBEFF000000000000000000000000"]
+    , ["1", 3, "226FF855FFFFF855337FF855005FF855005FF855005FF855005FF855005FF855005FF855005FF855005FF855000000000000000000000000"]
+    , ["2", 7, "03BFFC403DFEEFE7DF5004FF000004DF00004AEB0008FFD001BFC7000DF920006E930000DFEDCCCCFFFFFFFF000000000000000000000000"]
+    , ["2", 7, "07DFD700CFFEEFD0F92016D4000004D400006FD0004BFC3007DF80004DC50000FF400000FFCBBBA2FFFFFFE6000000000000000000000000"]
+    , ["3", 6, "05AFFA50BEFEEFD8553007CF000007CF0000FFDA0000BEFF0000016F0000005FFA50049FFFFEEFED06BFFC70000000000000000000000000"]
+    , ["3", 7, "008EFC400DFEEFD4074104FD000004FE00017FE600006EFD000003AF0000016F8E6104DF1DFEEFE8019EFD70000000000000000000000000"]
+    , ["3", 7, "05CFD8006EFEEFC0483028D2000039D30007DFD00004BFD2000004EB000004FCFD4016E8BEFEEFD007DFEA10000000000000000000000000"]
+    , ["3", 7, "08DFC600CFEEFD8067205CD000005DD00009FEA00007DFD0000017E5000004E6F9203AD2FFFEEFC009EFD800000000000000000000000000"]
+    , ["3", 7, "02AEEA101DFEEFD0183004E7000015E80004AFD000028FE8000004EF000003BFEF4004FD5EFEEFD304CFFC40000000000000000000000000"]
+    , ["5", 7, "8EFFFFE78EDCCCB49E400000AEEEFC40AEFEEFD4184104FE000003CF000004FF00004BE97EEEFFC08EFFC600000000000000000000000000"]
+    , ["5", 7, "3DFFFFFC3DEDCCB74D7200004EFFFD705EFFFFE9076204DF0000027F000003BF000028FE2DEEFFD15DFFD800000000000000000000000000"]
+    , ["5", 6, "FFFFFFFFFFDAAAA9FA500000FFFFFC70FFFFEFED3540049F0000005F0000016F00000AFFFEDEFFB2CEFFC400000000000000000000000000"]
+    , ["5", 7, "FFFFFFD0FFCBBB90FA300000FFFFD800FFFFFFC0572039D2000004E6000027D400007FD0FEEFFC30DFFE8100000000000000000000000000"]
+    , ["6", 7, "00079400009EB40005CB40000DE600006EDB9500CFFFFFD0FF6116FDFC3003BFEF4004FF3DFEEFE503BFFB40000000000000000000000000"]
+    , ["8", 7, "008DFC400CFEEFE51D9304FD0DB405FC0BEFFFD20DFEEFEA9E6103CFCF40017F8E7204DF0DFEEFE8009EFD60000000000000000000000000"]
+    , ["B", 7, "BEFFFD70BEDCCEE7BE4003CFBE40029FBE4004FFBEFFFFD2BEEEEFFCBE40029FBE40028FBECABDFEBEFFFEA0000000000000000000000000"]
+    , ["B", 7, "FFFFEA00FECCDFD0F51004D3F51004E6F51028D2FFFFFFC0FFEEEFD0F51004EAF51004EAFEBACFD2FFFFFC40000000000000000000000000"]
+    , ["B", 7, "5EFFFEA05EDCCDFD5E40027F5E40003F5E4003BF5EFFFFE85EEEEEFF5E40014F5E40003F5ECBBCFF5EFFFFC0000000000000000000000000"]
+    , ["C", 6, "015EFFB40AFFBEFFBEA00038FD800000FA500000F9400000FA500000FD800000CEA000380AFFBEFF015EFFB4000000000000000000000000"]
+    , ["C", 7, "02BFFC501DFDDFE5CF400380FD400000FA300000F9200000FA300000FD400000CF4003802DFDDFE503BFFC50000000000000000000000000"]
+    , ["C", 7, "008DFD600DFDDEEA5E710260CF400000FE400000FD400000FE400000CF4000005E7102600DFDDEE9008EFD60000000000000000000000000"]
+    , ["C", 7, "006CFE900AEEDDFF0DB401326E4000009E400000AE4000009E4000006E4000000DB401430AEEDDFF006CFE90000000000000000000000000"]
+    , ["D", 7, "FFFFD700FEDEFEB0F7205CD4F72005E9F72004FCF72004FDF72004FCF72005E9F7204CD3FEDDFEB0FFFFD700000000000000000000000000"]
+    , ["E", 6, "FFFFFFFEFECAAA97F7200000F7200000FEDBB400FFFFF720F7200000F7200000F7200000FEDBBBBBFFFFFFFF000000000000000000000000"]
+    , ["F", 6, "FFFFFFFFFECAAAAAF7200000F7200000FEDBB400FFFFF720F7200000F7200000F7200000F7200000F7200000000000000000000000000000"]
+    , ["G", 8, "006FFC0007FECFF00FD000302F3000005F0000007F007DD75F00BFFA2F4000F70FD008F108FFDFE0006FFB00000000000000000000000000"]
+    , ["H", 7, "F61004FDF61004FDF61004FDF61004FDFEDCCDFDFFFFFFFDF61004FDF61004FDF61004FDF61004FDF61004FD000000000000000000000000"]
+    , ["I", 2, "FFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAAFFFFAAAA000000000000000000000000"]
+    , ["P", 7, "FFFFFD50FFDCDFD4FC3004FDFC3004DFFC3004FCFFFFFFD1FFDCA700FD400000FD400000FD400000FD400000000000000000000000000000"]
+    , ["P", 7, "FFFFFB20FFDCDFD0F82004E8F82004EAF82027E6FFFFFFD0FFDBA600F8200000F8200000F8200000F8200000000000000000000000000000"]
+    , ["S", 7, "009EFC400DFDDFD32D8201403DB400000CFFEB40005AEFE8000004EF0000028F6E8204DF1DFEEFE901AEFD70000000000000000000000000"]
+    , ["T", 7, "CFFFFFEA47ADD973003A9100003A9100003A9100003A9100003A9100003A9100003A9100003A9100003A9100000000000000000000000000"]
+    , ["T", 6, "FFFFFFFF669FF966005FC400005FC400005FC400005FC400005FC400005FC400005FC400005FC400005FC400000000000000000000000000"]
+    , ["W", 9, "FB19B37EDC3BE49FAC4EF5BF8C6FF6CC5EBEEBEA3FFAAFF72FF88FF52FF85DF21ED53CF21CC30AF219A00AD1000000000000000000000000"]
+    , ["a", 6, "00000000000000000000000006BFFC7009C98DEB00256BEF0AFFFFFF8DA008DFAC9007CF4BB42BFF049FFFFF000000000000000000000000"]
+    , ["a", 6, "00000000000000000000000008DFF94009C8BEB400265CEB3BFFFFEDFD800AEDF9400AEDADA15CED07CFFFED000000000000000000000000"]
+    , ["a", 6, "00000000000000000000000029EFE6104AB7DEA001477CC59DFFFFC6FA501AC6F5000AC6FD809DC608DFEFC6000000000000000000000000"]
+    , ["a", 5, "00000000000000000000000069FFFD50AAA89FFF02467ADFEFFFFFFFFA2016CFF90014BFFC823DEF27EFFFFF000000000000000000000000"]
+    , ["b", 6, "42100000F8300000F8300000FEEFF940FFECFFB4F9400AECF83007CFF83007CFF9400AECFFD8BEB4FEEFF940000000000000000000000000"]
+    , ["c", 6, "000000000000000000000000005EFE900AFFADFF5CA100009DA000009DA000005CA000000AFFADFF005EFE90000000000000000000000000"]
+    , ["c", 6, "000000000000000000000000049FFD804BFFBEFECEA00220FE900000FE900000CEA002204BFFBEFE049FFD80000000000000000000000000"]
+    , ["c", 5, "00000000000000000000000005CEFF95EFFBBFFFFC710023F9100000F9100000FC710023EFFBBFFF05CEFF95000000000000000000000000"]
+    , ["d", 6, "0000002600000ADA00000ADA09EFDEDAFFEBFFDAF8300ADAF5000ADAF5000ADAF7200ADAFFC7DEDA08DFDEDA000000000000000000000000"]
+    , ["d", 7, "00000265000015E7000015E704CFEEE72DFDDFE79E5127E7BE4016E7BE4016E79E4016E71DFCCFE704CFEEE7000000000000000000000000"]
+    , ["d", 6, "00000039000007CF000007CF07CFFFFFADECDEFFFC7009EFF83007CFF83007CFFB6008DFADD8ADFF07CFFFFF000000000000000000000000"]
+    , ["d", 6, "000000140000005F0000005F016FFDDF0AFFBEFF7CA0005FADA0005FADA0005F7CA0005F0AFE7CFF016EFEEF000000000000000000000000"]
+    , ["e", 6, "00000000000000000000000005AFF9405CEBCEB2FB6009DBFFFFFFFFFEB77776FD8001107CEDEFC506BFFA50000000000000000000000000"]
+    , ["e", 6, "00000000000000000000000007CFF610CED9EFA0F7200AC5FFFFFFD9FC977763F9400000DEEBFFA008DFF720000000000000000000000000"]
+    , ["e", 6, "000000000000000000000000049FFC703BFEBEDABEA006BFFFFFFFFFFFD99999CEA002203BFFDEEC049FFD80000000000000000000000000"]
+    , ["e", 6, "000000000000000000000000005EFD800AFF9DFE4BA0016F8DFFFFFF8DD877774BA000000AFFBEFF005EFE90000000000000000000000000"]
+    , ["f", 4, "0077FFBB00FFFF7700FFCC00FFFFFFEE88FFFF6600FFCC0000FFCC0000FFCC0000FFCC0000FFCC0000FFCC00000000000000000000000000"]
+    , ["f", 3, "005EEFFF337FFCAA448FF500FFFFFFFFCCDFFB99448FF500448FF500448FF500448FF500448FF500448FF500000000000000000000000000"]
+    , ["f", 4, "0011FFFF00AAFF9900CCFF00BBFFFFFF44FFFF8800CCFF0000CCFF0000CCFF0000CCFF0000CCFF0000CCFF00000000000000000000000000"]
+    , ["g", 6, "000000000000000000000000016FFDDF0AFFBEFF7CA0005FADA0005FADA0005F7CA0005F0AFE7CFF016EFEEF0000016F000009EF0000DEB3"]
+    , ["g", 6, "00000000000000000000000009EFDEDAFFEBFFDAF8300ADAF5000ADAF5000ADAF7200ADAFFC7DEDA08DFDEDA00000AC700009DA00027FB60"]
+    , ["g", 6, "00000000000000000000000005AFFEEF4BFECEFFDEA0049FFC70038FFC70038FDEA0049F4BEB8DFF049FFEEF000005AF00000AEC0000FFA0"]
+    , ["h", 6, "22200000F9400000F9400000FDDFFB60FFD9CEC6FB600AEDF94007CFF94007CFF94007CFF94007CFF94007CF000000000000000000000000"]
+    , ["h", 6, "06600000ADA00000ADA00000ADEBFFB2ADFF9DFFADA0038FADA0005FADA0005FADA0005FADA0005FADA0005F000000000000000000000000"]
+    , ["i", 1, "FFFFFFFF9999999900000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000"]
+    , ["i", 2, "FFFF3333BBBB111100000000FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777000000000000000000000000"]
+    , ["i", 2, "6666CCCC1111555500000000BBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFF000000000000000000000000"]
+    , ["i", 2, "FFFF00009999000000000000FFFF5555FFFF5555FFFF5555FFFF5555FFFF5555FFFF5555FFFF5555FFFF5555000000000000000000000000"]
+    , ["i", 2, "3333FFFF1111BBBB000000007777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF7777FFFF000000000000000000000000"]
+    , ["i", 2, "CCCC66666666111100000000FFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBB000000000000000000000000"]
+    , ["k", 7, "4A300000FE400000FE400000FE46CD60FE9CD700FFFF9000FFFFD700FF48EB00FE429D80FE406FD0FE4028E8000000000000000000000000"]
+    , ["k", 7, "2C400000AE400000AE400000AE439EB0AE7AEA00AEFFB400AEFFFA00AE56CC40AE406FC0AE404BD4AE4004FE000000000000000000000000"]
+    , ["l", 1, "33333333FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000"]
+    , ["l", 2, "55554444FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666000000000000000000000000"]
+    , ["l", 2, "000077776666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF6666FFFF000000000000000000000000"]
+    , ["l", 2, "00008888BBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFFBBBBFFFF000000000000000000000000"]
+    , ["l", 2, "22227777FFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCCFFFFCCCC000000000000000000000000"]
+    , ["m", 10, "000000000000000000000000FEF57F81FCCFEAE4D20C809BC10C708DC10C708DC10C708DC10C708DC10C708D000000000000000000000000"]
+    , ["m", 10, "000000000000000000000000FFFC3ED2FEBEFCDEF90AC03DF808C02DF808C02DF808C02DF808C02DF808C02D000000000000000000000000"]
+    , ["m", 10, "000000000000000000000000FFFA6FC2FDCFFCDAE70CC07EE60CC06EE60CC06EE60CC06EE60CC06EE60CC06E000000000000000000000000"]
+    , ["n", 6, "000000000000000000000000FEEFFB60FFC7ADC6FB6009EDF94007CFF94007CFF94007CFF94007CFF94007CF000000000000000000000000"]
+    , ["n", 6, "000000000000000000000000ADECFFB2ADED7CFFADA0027FADA0005FADA0005FADA0005FADA0005FADA0005F000000000000000000000000"]
+    , ["n", 7, "000000000000000000000000AEDEFC30AEEABFD0AE4027D4AE4016E6AE4016E6AE4016E6AE4016E6AE4016E6000000000000000000000000"]
+    , ["n", 6, "000000000000000000000000FFFEFD80FFD97CECFFA005AFFD80038FFD80038FFD80038FFD80038FFD80038F000000000000000000000000"]
+    , ["o", 6, "000000000000000000000000049FFC703BFECEEBDEA006BFFB60016FFB60016FDEA006BF3BFFCEEA049FFC70000000000000000000000000"]
+    , ["o", 6, "00000000000000000000000007CFFB60BEEDEFC6FC700AFEF83006BFF83006BFFD800AFEADFEFFC607CFFA50000000000000000000000000"]
+    , ["o", 6, "00000000000000000000000008DFF720FFEBFFA0F8300AD8F50009DBF50009DBF8300AC8FFECFFA008DFF720000000000000000000000000"]
+    , ["o", 7, "00000000000000000000000003CFEA100DFDDFD08E4027D3BE4004E7BE4004E68E5028D30DFDDFD003CFEA00000000000000000000000000"]
+    , ["p", 6, "000000000000000000000000FEEFF610FFDAFFA0F5000AC6F5000ADAF5000AD9F5000AC6FFC7EFA0FEEFE610F5000000F5000000F5000000"]
+    , ["p", 6, "000000000000000000000000FFFFFB60FFECFFC6FA500AEDFA5008DFFA5008DFFA500AEEFFDACEC6FFFFFB60F9400000F9400000F9400000"]
+    , ["p", 6, "000000000000000000000000FFFFFC70FFEDCEDAFD8007CFFC70038FFC70038FFD8006BFFFDA8DDAFFFFFC70FC700000FC700000FB600000"]
+    , ["r", 4, "00000000000000000000000099FFCCFF99FFDDBB99FF000099FF000099FF000099FF000099FF000099FF0000000000000000000000000000"]
+    , ["r", 4, "000000000000000000000000FFDDFF77FFFF9944FF220000FF000000FF000000FF000000FF000000FF000000000000000000000000000000"]
+    , ["r", 4, "000000000000000000000000FFEEFFEEFFFFBBBBFFAA0000FF880000FF880000FF880000FF880000FF880000000000000000000000000000"]
+    , ["r", 4, "000000000000000000000000FFFFFFFFFFFFBBCCFFFF0000FFCC0000FFCC0000FFCC0000FFCC0000FFCC0000000000000000000000000000"]
+    , ["s", 5, "00000000000000000000000017FFEC50FFEAAFB9FDA2000049FFD73000069FCA000028CFFEC9AFFF7AFFEC50000000000000000000000000"]
+    , ["s", 6, "00000000000000000000000005AFFC703BEDBEC64BC7000008DFF9400012CEC600000AED7CEBBEDA07CFFD80000000000000000000000000"]
+    , ["s", 6, "00000000000000000000000008DFFB608DEBCEA19DB300000AFFE7200025FFB200000AD8CEDAEEC53AEFFB60000000000000000000000000"]
+    , ["s", 5, "00000000000000000000000005DFFE72CDFA9EEEEEE3000006FFEA4000047FFF000002AFFFE99FFF37EFFE72000000000000000000000000"]
+    , ["s", 5, "00000000000000000000000069FFEA40FECAAF83FB510000ACFFD4100009CF8400003EDCFD9ABFB9ACFFEA40000000000000000000000000"]
+    , ["t", 4, "0022AA0000EEDD0000EEDD00FFFFFFFF66FFFF8800EEDD0000EEDD0000EEDD0000DDDD0000BBFF990000FF99000000000000000000000000"]
+    , ["t", 4, "0077550000FF660000FF6600FFFFFFEE88FFDD5500FF660000FF660000FF660000FF770000FFFF550055FF33000000000000000000000000"]
+    , ["t", 4, "0011EE000088FF000088FF00AAFFFFFF44EEFF990088FF000088FF000088FF000088FF000077FFBB0000EEFF000000000000000000000000"]
+    , ["u", 7, "000000000000000000000000AE4016E6AE4016E6AE4016E6AE4016E6AE4016E69E4027E63DE9AFE606DFFEE6000000000000000000000000"]
+    , ["u", 6, "0000000000000000000000008DA0005F8DA0005F8DA0005F8DA0005F8DA0005F6CA0016F0AEC3AEF038FFEEF000000000000000000000000"]
+    , ["v", 7, "000000000000000000000000FC3004FECF4028E75E825CD00DD56EB009EAAC4003CFFB0000BFD700006CA200000000000000000000000000"]
+    , ["v", 7, "000000000000000000000000F51004E7FC303AD08E406FC00D726C400DEABB0006DFE80000BFA20000AE9000000000000000000000000000"]
+    , ["w", 9, "000000000000000000000000E53CB27EF85FE4AFDC6FF5CB9EBBBBE76FF88FF32FD57EF22FB24CE21DA01AB1000000000000000000000000"]
+    , ["w", 9, "000000000000000000000000E807D40DBC3CF55E7C5FF69F2DAAABEB2FF87EF62FF83CF21BC40AF207A00AE2000000000000000000000000"]
+    , ["y", 7, "000000000000000000000000FB3003BFDF4004FE5E8227E50DD55DD009E77EA002BFFC3000BFFB00006CC600006C900000BF800003CA4000"]
+    , ["y", 8, "0000000000000000000000008F0000FA0F6006F10FF00FF006F00F7000F87F0000DFFE00004FF400000FF000000FB000004F100000EF0000"]]
+; How each field is written in quests
+QUESTFIELDS := Map("Sunflower", "sunflower field", "Dandelion", "dandelion field", "Mushroom", "mushroom field", "Blue Flower", "blue flower field"
+    , "Clover", "clover field", "Strawberry", "strawberry field", "Spider", "spider field", "Bamboo", "bamboo field", "Pineapple Patch", "pineapple patch"
+    , "Stump", "stump field", "Cactus", "cactus field", "Pumpkin Patch", "pumpkin patch", "Pine Tree Forest", "pine tree forest", "Rose", "rose field"
+    , "Mountain Top", "mountain top field", "Coconut", "coconut field", "Pepper Patch", "pepper patch")
+
 ; Themes: name, light or not, background, cards, writing, main colour, the picture on the Home page. The rest is mixed from these
 THEMES := []
 Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
@@ -325,11 +457,11 @@ Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
 fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
-grow := 1, statusText := "Ready", ui := 0, routeWin := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
+grow := 1, statusText := "Ready", ui := 0, routeWin := 0, tasks := [], tasksAt := "", questTries := Map(), ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
-    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", "", "anim", 1
+    , "minimise", 1, "overlay", 1, "beep", 1, "random", 0, "hive", 1, "speedNow", 28, "facing", 1, "bg", 0, "haste", 1, "recentre", 0, "recentreMins", 5, "bagFull", 1, "bagPct", 95, "diedBack", 1, "tuned", 0, "walkHome", 1, "results", 1, "bees", 50, "hiveTurn", -1, "myBees", "", "beeTokens", 1, "accent", 0, "theme", "", "anim", 1, "quests", 0, "questMins", 10, "questRed", "Rose", "questBlue", "Pine Tree Forest", "questWhite", "Spider"
     , "hkStart", "F1", "hkStop", "F2", "hkPause", "F3", "hkRec", "F4")
 
 SendMode "Event"
@@ -1125,15 +1257,15 @@ BuildUI() {
 
     ; --- side menu
     ui.AddText("x0 y0 w0 h0")
-    c["logo"] := Widget(ui, 0, 0, 176, 86, DrawLogo, 0, SHADE.side)
+    c["logo"] := Widget(ui, 0, 0, 176, 82, DrawLogo, 0, SHADE.side)
     c["nav"] := Map()
     for i, name in PAGES
-        c["nav"][name] := Widget(ui, 0, 86 + (i - 1) * 33, 176, 33, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
-    c["update"] := Widget(ui, 0, 414, 176, 82, DrawUpdate, ClickUpdate, SHADE.side)
+        c["nav"][name] := Widget(ui, 0, 82 + (i - 1) * 30, 176, 30, DrawNav.Bind(name), ((n, *) => OpenPage(n)).Bind(name), SHADE.side)
+    c["update"] := Widget(ui, 0, 412, 176, 84, DrawUpdate, ClickUpdate, SHADE.side)
     c["status"] := Widget(ui, 0, 496, 176, 160, DrawStatus, 0, SHADE.side)
 
 
-    BuildHome(), BuildFields(), BuildBees(), BuildStops(), BuildHotbar(), BuildOptions(), BuildThemes(), BuildResults(), BuildText()
+    BuildHome(), BuildFields(), BuildBees(), BuildQuests(), BuildStops(), BuildHotbar(), BuildOptions(), BuildThemes(), BuildResults(), BuildText()
 
     ; --- start, pause, stop
     building := ""
@@ -1570,11 +1702,11 @@ TokenLoops(st, at) {
 DrawNav(name, cv, me) {
     here := name = curPage
     if (here || me.glow)
-        cv.Box(10, 1, 156, 31, 8, here ? SHADE.raised : Blend(SHADE.side, SHADE.text, 0.06 * me.glow))
+        cv.Box(10, 1, 156, 28, 8, here ? SHADE.raised : Blend(SHADE.side, SHADE.text, 0.06 * me.glow))
     if (here)
-        cv.Box(10, 8, 3, 17, 1.5, SHADE.honey)
-    DrawIcon(cv, name, 30 + (here ? 0 : 2 * me.glow), 16.5, here ? SHADE.honey : Blend(SHADE.muted, SHADE.honey, me.glow * 0.8))
-    cv.Text(name, 50 + (here ? 0 : 3 * me.glow), 0, 114, 32, 14, here ? SHADE.text : SHADE.muted, here)
+        cv.Box(10, 7, 3, 16, 1.5, SHADE.honey)
+    DrawIcon(cv, name, 30 + (here ? 0 : 2 * me.glow), 15, here ? SHADE.honey : Blend(SHADE.muted, SHADE.honey, me.glow * 0.8))
+    cv.Text(name, 50 + (here ? 0 : 3 * me.glow), 0, 114, 29, 14, here ? SHADE.text : SHADE.muted, here)
 }
 ; Little line drawings for the menu, about 16 across, centred on x, y
 DrawIcon(cv, name, x, y, col2) {
@@ -1594,6 +1726,8 @@ DrawIcon(cv, name, x, y, col2) {
             cv.Dot(x - 3.5, y - 4, 3.2, col2), cv.Dot(x + 3.5, y - 4, 3.2, col2)
             cv.Box(x - 7, y - 2, 14, 9, 4.5, col2)
             cv.Box(x - 2.8, y - 2, 2, 9, 0.5, SHADE.side), cv.Box(x + 1.6, y - 2, 2, 9, 0.5, SHADE.side)
+        case "Quests":
+            cv.Box(x - 6, y - 7.5, 12, 15, 2, -1, col2), cv.Line(P(-3, -3, 3, -3), col2, 1.4), cv.Line(P(-3, 0.5, 3, 0.5), col2, 1.4), cv.Line(P(-3, 4, 1, 4), col2, 1.4)
         case "Extra stops": cv.Dot(x, y - 2, 5.5, col2), cv.Poly(P(-4.6, 1, 4.6, 1, 0, 8), col2), cv.Dot(x, y - 2, 2, SHADE.side)
         case "Hotbar":
             for dx in [-6, 0, 6]
@@ -1826,6 +1960,67 @@ TickFields(v) {
         f.on := v
     FillFields()
     SaveSoon()
+}
+
+; --- Quests
+BuildQuests() {
+    NewPage("Quests", "Reads your quest menu, then farms the fields your quests need.")
+    c["qlist"] := On(Widget(ui, 196, 84, 452, 496, DrawQuests))
+    k := SHADE.card, names := []
+    for f in FIELDNAMES
+        names.Push(f)
+    c["quests"] := On(Switch2(ui, 674, 126, 232, "Do my quests", opt["quests"], (v) => SetOpt("quests", v), k))
+    On(Label(ui, 674, 162, 110, 28, "Minutes a go", 13, -1, false, 0, k))
+    c["questMins"] := On(Stepper(ui, 806, 162, 100, opt["questMins"], 2, 60, (v) => SetOpt("questMins", v), 1, 0, k))
+    for i, d in [["questRed", "Red pollen"], ["questBlue", "Blue pollen"], ["questWhite", "White pollen"]] {
+        On(Label(ui, 674, 162 + i * 36, 86, 28, d[2], 13, -1, false, 0, k))
+        c[d[1]] := On(Picker(ui, 762, 162 + i * 36, 144, names, 1, ((id, p) => SetOpt(id, p.Text)).Bind(d[1]), k))
+        c[d[1]].Text := opt[d[1]]
+    }
+    On(PushButton(ui, 674, 314, 232, 38, "Read my quests now", "plain", TestQuests, k))
+    On(Label(ui, 674, 364, 232, 200, "It checks your quests each time it's back at the hive, and goes to the one that's closest to done.`n`nNo field quests left? It farms the fields you've switched on.`n`nFighting, crafting and handing quests in are still up to you.", 12, SHADE.muted, false, 0, k, true))
+    On(Card(ui, 660, 84, 260, 496, "Auto quests"))
+}
+DrawQuests(cv, me) {
+    cv.Box(0, 0, 452, 496, 12, SHADE.card)
+    cv.Text("Still to do", 18, 10, 200, 24, 14, SHADE.text, true)
+    if (tasksAt = "")
+        return cv.Text("Open Bee Swarm, then press Read my quests now to see them here.", 18, 40, 416, 40, 13, SHADE.muted, false, 0, true)
+    cv.Text("Read " WhenText(tasksAt), 234, 10, 200, 24, 12, SHADE.muted, false, 2)
+    if (!tasks.Length)
+        return cv.Text("Nothing left to do in your quest menu.", 18, 40, 416, 22, 13, SHADE.muted)
+    for i, t in tasks {
+        y := 42 + (i - 1) * 45
+        if (i > 9) {
+            cv.Text("and " (tasks.Length - 9) " more", 18, 470, 200, 20, 12, SHADE.muted)
+            break
+        }
+        f := TaskField(t)
+        if (f != "")
+            DrawFlower(cv, 30, y + 14, FLOWERS[f])
+        else
+            cv.Dot(30, y + 14, 5, SHADE.off)
+        cv.Text(t.text, 50, y, 384, 19, 12, f != "" ? SHADE.text : SHADE.muted)
+        cv.Text(f != "" ? (EnoughBees(f) ? "Farms " f : "Needs " BEESNEEDED[f] " bees for " f) : "You'll need to do this one", 50, y + 17, 250, 17, 11, f = "" ? SHADE.dim : EnoughBees(f) ? SHADE.honey : SHADE.red)
+        cv.Text(t.pct "%", 384, y + 17, 50, 17, 11, SHADE.muted, false, 2)
+        cv.Box(50, y + 36, 384, 4, 2, SHADE.raised)
+        if (t.pct > 1)
+            cv.Box(50, y + 36, 3.84 * t.pct, 4, 2, f != "" ? SHADE.honey : SHADE.off)
+    }
+}
+; Reads the quests without farming, so you can check it's got them right
+TestQuests() {
+    global running
+    if (!CanUse())
+        return
+    running := true
+    SetTimer(RunQuestTest, -1)
+}
+RunQuestTest() {
+    Begin()
+    ok := ReadQuests()
+    Finish(ok ? "Read your quests" : "Couldn't read your quests. Is the quest menu there on the left?")
+    ui.Show(), OpenPage("Quests"), c["qlist"].Paint()
 }
 
 ; --- Extra stops
@@ -2266,12 +2461,12 @@ DoStart() {
     for j in jobs
         if (j.on)
             stops.Push(j)
-    if (!picked.Length && !stops.Length)
+    if (!picked.Length && !stops.Length && !opt["quests"])
         return Alert(tooFew != "" ? "You need more bees for: " tooFew ".`n`nPick another field, or change how many bees you have on the Options page." : "Switch on at least one field first.")
     if (!WinExist(ROBLOX))
         return Alert("Open Bee Swarm Simulator first.")
     ; One field set to "I'm standing there": farm on the spot
-    stay := picked.Length = 1 && !stops.Length && picked[1].go = 3
+    stay := !opt["quests"] && picked.Length = 1 && !stops.Length && picked[1].go = 3
     if (!stay) {
         missing := ""
         for f in picked {
@@ -2338,7 +2533,7 @@ Finish(msg) {
 }
 
 RunMain(picked, stops, stay) {
-    global visits := 0, running, lastJump := A_TickCount
+    global questTries := Map(), visits := 0, running, lastJump := A_TickCount
     LogLine("=== Start v" VERSION ": speed " opt["speedNow"] ", hive " opt["hive"] ", haste " opt["haste"] ", bag " opt["bagFull"] "/" opt["bagPct"] ", centre " opt["recentre"] ", bg " opt["bg"])
     for f in picked
         LogLine("  " f.name ": " f.mins " min, " PATTERNS[f.pat] ", " f.w "% x " f.l "%, rows " f.rows ", go " f.go)
@@ -2357,23 +2552,42 @@ RunMain(picked, stops, stay) {
                 RunStops(stops)
                 if (!Alive())
                     break
-                if (!picked.Length) {
+                quest := 0
+                if (opt["quests"]) {
+                    GoHive()
+                    if (opt["convert"] && visits > 0)
+                        MakeHoney()
+                    if (Alive() && ReadQuests())
+                        quest := NextQuestField()
+                    if (!Alive())
+                        break
+                    if (!quest && !picked.Length) {
+                        Status("No quests it can farm right now. Looking again in 5 minutes")
+                        Wait(300000)
+                        continue
+                    }
+                }
+                if (!quest && !picked.Length) {
                     Status("Waiting for the next stop", statusText != "Waiting for the next stop")
                     Wait(5000)
                     continue
                 }
-                i := opt["random"] ? PickOther(i, picked.Length) : Mod(i, picked.Length) + 1
-                f := picked[i]
-                GoHive()
-                if (opt["convert"] && visits > 0)
-                    MakeHoney()
+                if (quest)
+                    f := quest
+                else
+                    i := opt["random"] ? PickOther(i, picked.Length) : Mod(i, picked.Length) + 1, f := picked[i]
+                if (!opt["quests"]) {
+                    GoHive()
+                    if (opt["convert"] && visits > 0)
+                        MakeHoney()
+                }
                 if (!WalkTo("field", f.name)) {
                     if (running)
                         msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get to " f.name)
                     break
                 }
                 visits += 1
-                if (!FarmVisit(f, f.mins)) {
+                if (!FarmVisit(f, quest ? opt["questMins"] : f.mins)) {
                     if (running)
                         msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get back to " f.name)
                     break
@@ -2975,6 +3189,241 @@ WhichDigit(ink, m) {
             next := off
     }
     return best < 0.12 && next - best > 0.03 ? which : ""
+}
+
+; ==================== quests ====================
+; Opens the quest menu, scrolls through it and notes everything that isn't finished
+ReadQuests() {
+    global tasks, tasksAt
+    Grab()
+    if (!WaitActive())
+        return false
+    ReleaseAll(), ShiftLockOff()
+    Status("Reading your quests")
+    WinGetClientPos &x, &y, , &h, ROBLOX
+    down := BarOffset(), opened := false
+    page := QuestPage(x, y, h)
+    if (!page.bars) {       ; the quest button is the second one along
+        MouseMove x + 84, y + 105 + down, 5
+        Wait(150)
+        Click
+        opened := true
+        Wait(900)
+        page := QuestPage(x, y, h)
+        if (!page.bars) {
+            LogLine("  can't see any quests")
+            Click
+            Wait(300)
+            return false
+        }
+    }
+    ; only scroll once it's sure the menu is under the mouse, or the camera zooms instead
+    MouseMove x + 30, y + 220 + down, 5
+    Loop 40 {
+        SendEvent "{WheelUp}"
+        Sleep 25
+    }
+    Wait(600)
+    found := [], had := Map(), was := "", still := 0
+    Loop 60 {
+        if (!running || !Active())
+            break
+        page := QuestPage(x, y, h)
+        still := page.key = was ? still + 1 : 0
+        if (still >= 2)         ; two turns of the wheel and nothing moved: the bottom
+            break
+        was := page.key
+        for t in page.list
+            if (!had.Has(t.text))
+                had[t.text] := 1, found.Push(t)
+        SendEvent "{WheelDown}"
+        Wait(450)
+    }
+    if (opened) {
+        MouseMove x + 84, y + 105 + down, 5
+        Wait(100)
+        Click
+    }
+    MouseMove x + 350, y + 100 + down
+    Wait(400)
+    if (!running)
+        return false
+    tasks := found, tasksAt := A_Now
+    for t in tasks
+        LogLine("  quest: " t.text " (" t.pct "%) -> " (TaskField(t) = "" ? "not a field" : TaskField(t)))
+    if (curPage = "Quests")
+        c["qlist"].Paint()
+    return true
+}
+; What's showing in the menu now. Bars are 40 high, starting 9 from the left. Bright green and red means unfinished
+QuestPage(x, y, h) {
+    w := 300, top := 130, tall := Max(60, h - top - 60), dots := CopyScreen(x, y + top, w, tall)
+    Px3(xx, yy) => NumGet(dots, (yy * w + xx) * 4, "UInt") & 0xFFFFFF
+    Kind(yy) {
+        p := Px3(14, yy)
+        return Near(p, 0x6EFF60, 14) ? 2 : Near(p, 0xF46C55, 14) ? 1 : Near(p, 0x95F76D, 14) ? 3 : 0
+    }
+    list := [], bars := 0, key := "", yy := 0
+    while (yy < tall) {
+        k := Kind(yy)
+        if (!k) {
+            yy += 1
+            continue
+        }
+        from := yy
+        while (yy < tall && Kind(yy) = k)
+            yy += 1
+        if (yy - from < 39 || yy - from > 41)       ; cut off by the edge of the menu
+            continue
+        bars += 1, key .= from ":" k ","
+        if (k = 3)
+            continue
+        full := 0
+        Loop 286
+            if (Near(Px3(9 + A_Index, from + 3), 0x6EFF60, 20))
+                full := A_Index
+        t := Trim(QuestLine(from + 6) " " QuestLine(from + 22))
+        ; the count at the end isn't needed, the bar shows how far along it is
+        t := RegExReplace(t, "\.? ?[\d,.?]+/[\d,.? ]+$")
+        key .= t
+        list.Push({text: t, pct: Min(99, Round(full / 286 * 100))})
+    }
+    return {bars: bars, list: list, key: key}
+
+    ; One line of writing, 14 dots high
+    QuestLine(y0) {
+        ink := [], used := []
+        Loop 286 {
+            cx := 9 + A_Index, col2 := [], best := 0
+            Loop 14 {
+                p := Px3(cx, y0 + A_Index - 1)
+                v := Clamp((400 - (p >> 16) - (p >> 8 & 255) - (p & 255)) / 230, 0, 1)
+                col2.Push(v), best := Max(best, v)
+            }
+            ink.Push(col2), used.Push(best > 0.32)
+        }
+        out := "", a := 0, lastEnd := 0
+        Loop 287 {
+            lit := A_Index <= 286 && used[A_Index]
+            if (lit && !a)
+                a := A_Index
+            else if (!lit && a) {
+                if (lastEnd && a - lastEnd >= 5)
+                    out .= " "
+                out .= QuestLetter(ink, a, A_Index - a), lastEnd := A_Index - 1, a := 0
+            }
+        }
+        return out
+    }
+}
+QuestLetter(ink, a, w) {
+    static known := 0
+    if (!known) {
+        known := []
+        for q in QUESTLETTERS {
+            v := []
+            Loop Parse, q[3]
+                v.Push(Integer("0x" A_LoopField) / 15)
+            known.Push([q[1], q[2], v])
+        }
+    }
+    if (w > 24)
+        return "?"
+    cells := []
+    Loop 14 {
+        rr := A_Index
+        Loop 8 {
+            x0 := (A_Index - 1) * w / 8, x1 := A_Index * w / 8, sum := 0, area := 0, xx := Floor(x0)
+            while (xx < Min(w, Ceil(x1))) {
+                part := Min(xx + 1, x1) - Max(xx, x0)
+                if (part > 0)
+                    sum += ink[a + xx][rr] * part, area += part
+                xx += 1
+            }
+            cells.Push(area ? sum / area : 0)
+        }
+    }
+    best := 0.09, which := "?"
+    for q in known {
+        off := 0.012 * (q[2] - w) ** 2
+        if (off >= best)
+            continue
+        off *= 112, most := best * 112
+        for i, v in q[3]
+            if ((off += (cells[i] - v) ** 2) >= most)
+                break
+        if (off < most)
+            best := off / 112, which := q[1]
+    }
+    return which
+}
+; How well some words match the closest part of a line, 0 to 1. Letters it couldn't read count as half
+LooksLike(text, words) {
+    ; l, i, 1 and ! look the same in this writing
+    text := RegExReplace(StrLower(text), "[i1!|]", "l"), words := RegExReplace(words, "i", "l"), n := StrLen(words), best := 0
+    Loop Max(1, StrLen(text) - n + 1) {
+        at := A_Index, hits := 0
+        Loop Parse, words {
+            q := SubStr(text, at + A_Index - 1, 1)
+            hits += q = A_LoopField ? 1 : q = "?" ? 0.5 : 0
+        }
+        best := Max(best, hits / n)
+    }
+    return best
+}
+; The field that gets a quest done, or "" if it isn't one for farming
+TaskField(t) {
+    if (t.HasProp("field"))
+        name := t.field
+    else {
+        name := "", best := 0.79
+        if (LooksLike(SubStr(t.text, 1, 7), "collect") >= 0.7) {
+            for f, words in QUESTFIELDS
+                if ((q := LooksLike(t.text, words)) > best)
+                    best := q, name := f
+            if (name = "")
+                for d in [["red pollen", ":questRed"], ["blue pollen", ":questBlue"], ["white pollen", ":questWhite"], ["goo", ""], ["honey tokens", ":any"], ["pollen", ":any"]]
+                    if (d[2] != "" && LooksLike(t.text, d[1]) >= 0.8) {
+                        name := d[2]
+                        break
+                    }
+        }
+        t.field := name
+    }
+    if (name = ":any") {
+        for f in fields
+            if (f.on && EnoughBees(f.name))
+                return f.name
+        return EnoughBees(opt["questWhite"]) ? opt["questWhite"] : "Sunflower"
+    }
+    return SubStr(name, 1, 1) = ":" ? opt[SubStr(name, 2)] : name
+}
+; The next field to farm for quests: the one closest to done. Gives up on one that isn't moving after 3 goes
+NextQuestField() {
+    best := 0
+    for t in tasks {
+        f := TaskField(t)
+        if (f = "" || !EnoughBees(f))
+            continue
+        if (!questTries.Has(t.text))
+            questTries[t.text] := {pct: t.pct, goes: 0}
+        q := questTries[t.text]
+        if (t.pct > q.pct)
+            q.pct := t.pct, q.goes := 0
+        if (q.goes >= (t.pct > 2 ? 3 : 8))      ; a big one can take a while to show any change
+            continue
+        if (!best || t.pct > best.pct)
+            best := t
+    }
+    if (!best)
+        return 0
+    questTries[best.text].goes += 1
+    name := TaskField(best)
+    Status("Quest: " best.text)
+    for f in fields
+        if (f.name = name)
+            return f
+    return 0
 }
 
 ; ==================== dying (adapted from Natro Macro) ====================
@@ -4006,6 +4455,11 @@ Pick your bees on the My bees page. It then walks in short loops, so it passes e
 It can't see tokens. It goes back over where your bees have been working, so it gets a lot of them but not every one.
 Haste tokens are counted: it reads your speed boost off the screen and walks for less time, so it stays in the field.
 If your bag stops filling for over a minute, it guesses it's off the field and lines up again.
+
+QUESTS
+On the Quests page, press Read my quests now to check it can see them, then turn on Do my quests.
+It opens your quest menu at the hive, reads what's left and farms the fields it needs. For red, blue or white pollen it uses the fields you pick on that page.
+It only does collecting quests. You still need to fight, craft and hand quests in yourself.
 
 HOW MANY BEES
 Set it on the Options page. Fields you don't have enough bees for say so and get left out.
