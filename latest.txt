@@ -1,4 +1,6 @@
-6.0.1
-b9392420731817c3cc3c84dcc4d1b0bb8ff26d9ac3f92ab0e0020a9ecc419c44
-58dbfb36c28d4547fff1d5bf4d6d223311fcee632c1a53e7e86a523f4719d275
-- Auto quests: reads your quest menu and farms the fields your quests need
+6.1.0
+d165ad7fbc86dc0c7816d34e2075fe3b7e3d9e41b06a5574e6e0b17bb2ca9cd8
+db3c2f2945a980af9920976bd27e187174082ff839b8cfb6657fbb4d48967686
+- The Quests page is much easier to read
+- Quest names and spelling come out right
+- Pick which quests to do with a switch each, or do only one
