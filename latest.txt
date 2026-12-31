@@ -1,6 +1,6 @@
-6.1.1
-2ed4900e32580cb148f3536834d5c70f01436d8b558ab6696dbfd76e448034d8
-bce060cd1efdb0c1febe904cd9aac57df5271bfca6cb34e22da20141eca07f15
-- Fixed the Invalid index error when opening the macro
-- The Quests page is much easier to read
-- Pick which quests to do with a switch each, or do only one
+6.2.0
+d5299136a3167d6176f7f8070e306880f5ecb9ce117be04d1cddf284ff9189ad
+596d23cacd079be9f181fac33247bbd21e0ea587d1c9bd0e3b879332a2832ce8
+- Going back to the hive fixes itself: lines up again if it misses, checks resets worked, and presses E again if honey isn't being made
+- Works out which hive you're at if the number is wrong
+- Quests read quicker, with no repeats

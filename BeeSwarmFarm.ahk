@@ -2,7 +2,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName Bee Swarm Farm
 ;@Ahk2Exe-SetDescription Bee Swarm Farm
-;@Ahk2Exe-SetVersion 6.1.1
+;@Ahk2Exe-SetVersion 6.2.0
 ; Bee Swarm Farm: a field macro for Bee Swarm Simulator (AutoHotkey v2, Windows).
 ; It only presses keys and clicks. It never touches Roblox's files or memory.
 ; Settings and routes are kept in %AppData%\BeeSwarmFarm
@@ -14,7 +14,7 @@
 ; you may share and change it under the same licence. It comes with no warranty. https://www.gnu.org/licenses/gpl-3.0.html
 
 ; ---------- constants ----------
-VERSION := "6.1.1"
+VERSION := "6.2.0"
 ; Where new versions are looked for. Empty means it only notices when this file itself has been replaced
 UPDATEFROM := "https://raw.githubusercontent.com/quallly/bee-swarm-farm/main"
 APPDIR := A_AppData "\BeeSwarmFarm"
@@ -797,7 +797,7 @@ Loop Parse, "Honeycomb|0|191713|24211B|F5EFE0|FFC233|hex`n"
 running := false, paused := false, recording := false, busy := false, mouseHeld := false
 fields := [], jobs := [], slots := [], opt := Map()
 startedAt := 0, lastJump := 0, visits := 0, selField := 1, selJob := 1, loadingUI := false
-grow := 1, statusText := "Ready", ui := 0, routeWin := 0, questList := [], tasksAt := "", questSel := 1, questTop := 0, questTries := Map(), lastKey := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
+grow := 1, statusText := "Ready", ui := 0, routeWin := 0, questList := [], tasksAt := "", questSel := 1, questTop := 0, questTries := Map(), lastKey := 0, patient := false, hiveSeen := false, resets := 0, ses := 0, track := [], speedSeen := 1, bagStuck := false, stuckRef := -1, stuckAt := 0, stuckSeen := 0, update := {state: "", ver: "", news: "", ahk: "", exe: ""}, myFile := "", history := [], seeing := 1, c := Map(), pageParts := Map(), curPage := "", building := "", camTurns := 0, failWhy := "", userWin := 0, walkErr := Map("x", 0, "y", 0), watchBag := false, watchStuck := false, bagIsFull := false, bagReads := 0, bagLast := 0, watchDeath := false, died := false, resetAt := 0, camAligned := false, lastField := ""
 
 DEFAULTS := Map("convert", 1, "convertSecs", 120, "respawnSecs", 9, "sprSlot", 1, "sprCount", 1, "sprApart", 8
     , "click", 1, "jump", 0, "jumpSecs", 20, "speed", 100, "stopOn", 0, "stopHours", 8, "closeRoblox", 0
@@ -2998,50 +2998,60 @@ RunMain(picked, stops, stay) {
             if (!FarmVisit(picked[1], 0) && running)
                 msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get back to " picked[1].name)
         } else {
-            i := 0
+            i := 0, errors := 0
             while (Alive()) {
-                RunStops(stops)
-                if (!Alive())
-                    break
-                quest := 0
-                if (opt["quests"]) {
-                    GoHive()
-                    if (opt["convert"] && visits > 0)
-                        MakeHoney()
-                    if (Alive() && ReadQuests())
-                        quest := NextQuestField()
+                try {
+                    RunStops(stops)
                     if (!Alive())
                         break
+                    quest := 0
+                    if (opt["quests"]) {
+                        GoHive()
+                        if (opt["convert"] && visits > 0)
+                            MakeHoney()
+                        if (Alive() && (ReadQuests() || questList.Length))
+                            quest := NextQuestField()
+                        if (!Alive())
+                            break
+                        if (!quest && !picked.Length) {
+                            Status("No quests it can farm right now. Looking again in 5 minutes")
+                            Wait(300000)
+                            continue
+                        }
+                    }
                     if (!quest && !picked.Length) {
-                        Status("No quests it can farm right now. Looking again in 5 minutes")
-                        Wait(300000)
+                        Status("Waiting for the next stop", statusText != "Waiting for the next stop")
+                        Wait(5000)
                         continue
                     }
-                }
-                if (!quest && !picked.Length) {
-                    Status("Waiting for the next stop", statusText != "Waiting for the next stop")
-                    Wait(5000)
-                    continue
-                }
-                if (quest)
-                    f := quest
-                else
-                    i := opt["random"] ? PickOther(i, picked.Length) : Mod(i, picked.Length) + 1, f := picked[i]
-                if (!opt["quests"]) {
-                    GoHive()
-                    if (opt["convert"] && visits > 0)
-                        MakeHoney()
-                }
-                if (!WalkTo("field", f.name)) {
-                    if (running)
-                        msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get to " f.name)
-                    break
-                }
-                visits += 1
-                if (!FarmVisit(f, quest ? opt["questMins"] : f.mins)) {
-                    if (running)
-                        msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get back to " f.name)
-                    break
+                    if (quest)
+                        f := quest
+                    else
+                        i := opt["random"] ? PickOther(i, picked.Length) : Mod(i, picked.Length) + 1, f := picked[i]
+                    if (!opt["quests"]) {
+                        GoHive()
+                        if (opt["convert"] && visits > 0)
+                            MakeHoney()
+                    }
+                    if (!WalkTo("field", f.name, true)) {
+                        if (running)
+                            msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get to " f.name)
+                        break
+                    }
+                    visits += 1
+                    if (!FarmVisit(f, quest ? opt["questMins"] : f.mins)) {
+                        if (running)
+                            msg := "Stopped: " (failWhy != "" ? failWhy : "couldn't get back to " f.name)
+                        break
+                    }
+                } catch as e {
+                    LogLine("  something went wrong: " e.Message " " e.Extra " (line " e.Line ")")
+                    if (++errors > 5)
+                        throw e
+                    ReleaseAll()
+                    global patient := false, lastField := "", camAligned := false, watchBag := false, watchDeath := false
+                    Status("Something went wrong, starting that trip again")
+                    Wait(3000)
                 }
             }
         }
@@ -3093,7 +3103,7 @@ MakeHoney() {
     if (opt["bg"])
         GiveBack()
     ; Wait for the bag to empty. If the bar can't be read, wait the set time instead
-    began := A_TickCount, last := began, seen := false, lowest := 101, dropAt := began, first := BagPercent(), bag := first
+    began := A_TickCount, last := began, seen := false, lowest := 101, dropAt := began, first := BagPercent(), bag := first, presses := 1, pressAt := began
     while (Alive()) {
         took := A_TickCount - began, bag := opt["bagFull"] ? BagPercent() : -1
         global bagLast := Max(0, bag)
@@ -3107,6 +3117,11 @@ MakeHoney() {
             last := A_TickCount
             if (took > opt["convertSecs"] * 1000)
                 break
+        } else if (bag > 0 && presses < 4 && A_TickCount - Max(dropAt, pressAt) > 7000 && SeesOwnHive(1)) {
+            ; still says Make Honey and the bag isn't going down, so the key didn't work
+            presses += 1, pressAt := A_TickCount
+            LogLine("  not making honey, pressing E again")
+            Tap(KEYS["e"])
         } else if (A_TickCount - last > 5000 || A_TickCount - dropAt > 90000 || took > 600000)     ; empty, not going down, or too long
             break
         NoteHoney()
@@ -3175,7 +3190,7 @@ FarmVisit(f, mins) {
             ToHive()
         if (full || (lost && bagLast >= 15))
             MakeHoney()
-        if (!WalkTo("field", f.name)) {
+        if (!WalkTo("field", f.name, true)) {
             watchBag := false, watchDeath := false
             return false
         }
@@ -3677,7 +3692,7 @@ ReadQuests() {
     Wait(600)
     found := [], had := Map(), was := "", still := 0
     Loop 60 {
-        if (!running || !Active())
+        if (!WaitActive())
             break
         page := QuestPage(x, y, h)
         still := page.key = was ? still + 1 : 0
@@ -3690,7 +3705,7 @@ ReadQuests() {
             if (!had.Has(t.title))
                 had[t.title] := {title: t.title, tasks: [], ids: Map()}, found.Push(had[t.title])
             q := had[t.title]
-            if (!q.ids.Has(t.id))
+            if (!q.ids.Has(t.id))       ; by its words, as the numbers go up while your bees are collecting
                 q.ids[t.id] := 1, q.tasks.Push({text: t.text, count: t.count, pct: t.pct, done: t.done})
         }
         SendEvent "{WheelDown}"
@@ -3709,7 +3724,7 @@ ReadQuests() {
     i := 0
     while (++i <= found.Length)
         for other in found {
-            same := A_Index != i && other.tasks.Length >= found[i].tasks.Length
+            same := A_Index != i && other.tasks.Length >= found[i].tasks.Length && LooksLike(other.title, StrLower(found[i].title)) > 0.7
             for id in found[i].ids
                 same := same && other.ids.Has(id)
             if (same) {
@@ -3749,6 +3764,7 @@ SaveQuests() {
 }
 LoadQuests() {
     global tasksAt
+    opt["questsOff"] := BearNames(opt["questsOff"])
     try text := FileRead(APPDIR "\quests.txt", "UTF-8")
     catch
         return
@@ -3757,7 +3773,7 @@ LoadQuests() {
             tasksAt := A_LoopField
         p := StrSplit(A_LoopField, "|")
         if (p.Length > 1 && p[1] = "Q")
-            questList.Push({title: p[2], tasks: []})
+            questList.Push({title: BearNames(p[2]), tasks: []})
         else if (p.Length > 4 && p[1] = "T" && questList.Length)
             questList[questList.Length].tasks.Push({text: p[5], count: p[4], pct: Num(p[2], 0), done: Num(p[3], 0)})
     }
@@ -3794,13 +3810,13 @@ QuestPage(x, y, h) {
         Loop 286
             if (Near(Px3(9 + A_Index, from + 3), 0x6EFF60, 20))
                 full := A_Index
-        text := Cached(from + 6, 30, 10, 286, (inks) => FixWords(QuestLine(inks, 1) " " QuestLine(inks, 17))), id := lastKey
-        key .= id
+        text := FixWords(Cached(from + 6, 14, 10, 286, (inks) => QuestLine(inks, 1)) " " Cached(from + 22, 14, 10, 286, (inks) => QuestLine(inks, 1)))
         count := ""
         if (RegExMatch(text, "[\d,?]+ ?/ ?[\d,?]+", &m))
             count := InStr(m[0], "?") ? "" : StrReplace(m[0], "/", " / "), text := StrReplace(text, m[0])
         done := k = 3 || LooksLike(text, "complete") > 0.85
         text := Trim(RegExReplace(text, "\.? ?[Cc]omplete.?$"), " .,")
+        id := RegExReplace(text, "[ .,/?\d]+$"), key .= id
         list.Push({title: title, id: id, text: text, count: count, pct: done ? 100 : Min(99, Round(full / 286 * 100)), done: done ? 1 : 0})
     }
     return {bars: bars, list: list, key: key}
@@ -4025,9 +4041,13 @@ FixWords(text, &odd := 0) {
         out .= (out = "" ? "" : " ") word
     }
     odd := seen ? odd / seen : 1
-    return out
+    return BearNames(out)
     Closest(core) {
-        odd += 1, n := StrLen(core), like := Alike(core), best := Max(0.9, n * 0.3), pick := ""
+        static before := (q := Map(), q.CaseSense := "On", q)
+        odd += 1
+        if (before.Has(core))
+            return before[core]
+        n := StrLen(core), like := Alike(core), best := Max(0.9, n * 0.3), pick := ""
         for d in [0, 1, -1, 2, 3]
             if (words.Has(n + d) && (d < 2 || InStr(core, "?")))
                 for q in words[n + d] {
@@ -4036,9 +4056,11 @@ FixWords(text, &odd := 0) {
                         best := far, pick := q[1]
                 }
         ; not a word it knows: at least don't leave a capital I in the middle
-        return pick != "" ? pick : SubStr(core, 1, 1) RegExReplace(SubStr(core, 2), "I", "l")
+        return before[core] := pick != "" ? pick : SubStr(core, 1, 1) RegExReplace(SubStr(core, 2), "I", "l")
     }
 }
+; Bear and Bean look nearly the same
+BearNames(text) => RegExReplace(text, "\b(Black|Brown|Mother|Panda|Polar|Science|Spirit|Dapper|Gummy|Tunnel|Stick)( Bea)n\b", "$1$2r")
 ; Letters that look the same in this writing become the same letter
 Alike(word) => RegExReplace(RegExReplace(RegExReplace(StrLower(word), "[i1!|j]", "l"), "[f]", "t"), "0", "o")
 ; How many changes turn one word into the other. A letter it couldn't read costs less and can stand for two or three
@@ -4079,7 +4101,7 @@ TaskField(t) {
             for f, words in QUESTFIELDS
                 if ((q := LooksLike(t.text, words)) > best)
                     best := q, name := f
-            if (RegExMatch(t.text, "i)\bgoo\b"))        ; goo needs gumdrops, so it's not something walking about gets
+            if (RegExMatch(t.text, "i)\b(goo|hub)\b"))        ; goo needs gumdrops, so it's not something walking about gets
                 name := ""
             else if (name = "")
                 for d in [["red pollen", ":questRed"], ["blue pollen", ":questBlue"], ["white pollen", ":questWhite"]
@@ -4101,7 +4123,7 @@ TaskField(t) {
 }
 ; The next field to farm for quests: the one closest to done. Gives up on one that isn't moving after 3 goes
 NextQuestField() {
-    best := 0
+    best := 0, tired := []
     for qq in questList {
         if (!QuestOn(qq))
             continue
@@ -4110,16 +4132,25 @@ NextQuestField() {
             if (f = "" || !EnoughBees(f))
                 continue
             t.key := qq.title "|" t.text
+            ; the number is better than the percent, as a big quest can take hours to go up 1%
+            have := RegExMatch(t.count, "^[\d,]+", &m) ? Num(StrReplace(m[0], ","), t.pct) : t.pct
             if (!questTries.Has(t.key))
-                questTries[t.key] := {pct: t.pct, goes: 0}
+                questTries[t.key] := {have: have, goes: 0}
             q := questTries[t.key]
-            if (t.pct > q.pct)
-                q.pct := t.pct, q.goes := 0
-            if (q.goes >= (t.pct > 2 ? 3 : 8))      ; a big one can take a while to show any change
+            if (have > q.have)
+                q.have := have, q.goes := 0
+            if (q.goes >= 3) {
+                tired.Push(t)
                 continue
+            }
             if (!best || t.pct > best.pct)
                 best := t
         }
+    }
+    if (!best && tired.Length) {        ; none of them moved: rather than stand about, go round them all again
+        for t in tired
+            questTries[t.key].goes := 0
+        best := tired[1]
     }
     if (!best)
         return 0
@@ -4393,16 +4424,20 @@ ReleaseAll() {
 ; Walks to the hive from the field. Resets only if it can't walk: the first trip, after an own route,
 ; or when it can't find the hive on foot
 GoHive() {
-    global lastField, failWhy
+    global lastField, failWhy, patient
     from := lastField
     if (opt["walkHome"] && camAligned && from != "") {
         ReleaseAll()
         Grab()
         if (WaitActive()) {
             Status("Walking to the hive from " from)
-            failWhy := "", lastField := ""
-            if (RunSteps(HOMEPATHS[from]) && FindHive())
+            failWhy := "", lastField := "", patient := true, began := A_TickCount
+            ok := RunSteps(HOMEPATHS[from]) && FindHive()
+            patient := false
+            if (ok) {
+                LogLine("  at the hive after " Round((A_TickCount - began) / 1000) "s")
                 return
+            }
         }
         if (!running)
             return
@@ -4410,7 +4445,8 @@ GoHive() {
     }
     ToHive()
 }
-; Walks left along the hives until the message for your own hive shows
+; Walks along the hives until the message for your own hive shows. Lines itself up again and has another
+; look if it isn't there
 FindHive() {
     global failWhy
     WinGetClientPos &x, &y, , , ROBLOX
@@ -4418,32 +4454,75 @@ FindHive() {
     if (SeesOwnHive())
         return true
     ; Left along the hives, then back to the right
-    for way, back in Map("a", "d", "d", "a") {
+    if (AlongHives("a", 13000, 0) || AlongHives("d", 13000, 0))
+        return true
+    if (!running)
+        return false
+    try {
+        WinGetClientPos &x, &y, &w, &h, ROBLOX
+        SavePicture(x, y, w, h, "no hive")
+    }
+    ; Something's in the way, or it's too far forward or back. The front of the hives is a wall, so walk up to it and
+    ; step back to be in line with the pads again. Jumping gets it over or off whatever it's caught on
+    for back in [4.2, 9] {
+        LogLine("  can't see your hive yet, lining up again")
+        if (!HoldKeys("s", Tiles(3)) || !JumpWalk("w", 14) || !HoldKeys("s", Tiles(back)))
+            break
+        if (SeesOwnHive() || AlongHives("a", 10000, 1500) || AlongHives("d", 10000, 1500))
+            return true
+        if (!running)
+            return false
+    }
+    failWhy := "didn't see your hive"
+    return false
+}
+; Walks one way until your hive's message shows, then makes sure it didn't walk past it. jumps = how often to jump, 0 for never
+AlongHives(way, most, jumps) {
+    back := way = "a" ? "d" : "a", left := most, jumpAt := A_TickCount + jumps
+    while (left > 0) {
+        if (!WaitActive())
+            return false
         SendEvent "{" KEYS[way] " down}"
-        endAt := A_TickCount + 15000, seen := false
-        while (A_TickCount < endAt && running && Active())
+        last := A_TickCount, seen := false
+        while (left > 0 && running && Active()) {
             if (seen := SeesOwnHive())
                 break
+            if (jumps && A_TickCount > jumpAt) {
+                SendEvent "{sc039 down}"
+                Sleep 40
+                SendEvent "{sc039 up}"
+                jumpAt := A_TickCount + jumps
+            }
+            Sleep 1
+            left -= A_TickCount - last, last := A_TickCount
+        }
         SendEvent "{" KEYS[way] " up}"
-        if (!running || !Active())
+        if (!running)
             return false
-        ; Make sure it didn't walk past it
         if (seen)
             Loop 9 {
-                if (!Hold(500))
+                if (!WaitActive())
                     return false
+                Hold(500)
                 if (SeesOwnHive())
                     return true
                 if (!HoldKeys(back, Tiles(1.5)))
                     return false
             }
+        if (seen)
+            left -= 1000
     }
-    try {
-        WinGetClientPos &x, &y, &w, &h, ROBLOX
-        SavePicture(x, y, w, h, "no hive")
-    }
-    failWhy := "didn't see your hive"
     return false
+}
+JumpWalk(way, far) {
+    Loop 4 {
+        SendEvent "{sc039 down}"
+        Sleep 40
+        SendEvent "{sc039 up}"
+        if (!HoldKeys(way, Tiles(far / 4)))
+            return false
+    }
+    return true
 }
 ; Saves part of the Roblox window as a picture in the app's folder, to find out what went wrong
 SavePicture(x, y, w, h, name) {
@@ -4462,19 +4541,23 @@ SavePicture(x, y, w, h, name) {
         DllCall("DeleteDC", "Ptr", dc), DllCall("ReleaseDC", "Ptr", 0, "Ptr", sdc)
     }
 }
-SeesOwnHive() {
+; only = 1 looks for just the Make Honey message
+SeesOwnHive(only := 0) {
     static pics := [ShapePicture(HONEYWORD, 0xF7FFF9), ShapePicture(POLLENPROMPT, 0xF7FFF9)]
-    WinGetClientPos &x, &y, &w, , ROBLOX
-    for pic in pics
-        try
-            if (ImageSearch(&fx, &fy, x + w // 2 - 200, y, x + w // 2 + 200, y + 165, "*2 *TransBlack HBITMAP:*" pic))
+    try
+        WinGetClientPos &x, &y, &w, , ROBLOX
+    catch
+        return false
+    for n, pic in pics
+        if (!only || n = only)
+            try if (ImageSearch(&fx, &fy, x + w // 2 - 200, y, x + w // 2 + 200, y + 165, "*2 *TransBlack HBITMAP:*" pic))
                 return true
     return false
 }
 
 ; ==================== routes ====================
 ToHive() {
-    global camTurns, resetAt, camAligned := false, lastField := ""
+    global camTurns, resetAt, camAligned := false, lastField := "", hiveSeen, resets
     Grab()
     Status("Going to hive", false)
     ReleaseAll()
@@ -4484,29 +4567,71 @@ ToHive() {
         Turn("sc033", camTurns)
         camTurns := 0
     }
-    Wait(300)
-    Tap("sc001")
-    Tap("sc013")
-    Tap("sc01C")
-    resetAt := A_TickCount
-    Wait(opt["respawnSecs"] * 1000)
+    Loop 3 {
+        Wait(300)
+        Tap("sc001")
+        Tap("sc013")
+        Tap("sc01C")
+        resetAt := A_TickCount, resets += 1
+        Wait(opt["respawnSecs"] * 1000)
+        ; Check it's really back at the hive. If it has never seen the message after a reset, don't rely on it
+        began := A_TickCount, home := false
+        while (running && !home && A_TickCount - began < (hiveSeen ? 8000 : resets < 3 ? 3000 : 0))
+            if (!(home := SeesOwnHive()))
+                Sleep 200
+        if (home)
+            hiveSeen := true
+        if (home || !hiveSeen || !WaitActive())
+            break
+        LogLine("  not back at the hive after resetting, " (A_Index < 3 ? "resetting again" : "carrying on"))
+    }
 }
 ; Walks a recorded route. If it gets interrupted, resets and tries again
-WalkTo(kind, name) {
+WalkTo(kind, name, keepGoing := false) {
     global failWhy := ""
-    auto := IsAuto(kind, name)
+    auto := IsAuto(kind, name), mine := opt["hive"], missed := 0
     if (!auto && camAligned)    ; own routes start from a reset
         ToHive()
-    Loop 3 {
-        if (!WaitActive())
-            return false
-        Status((auto && UsesCannon(name) ? "Taking the cannon to " : "Walking to ") name)
-        if (auto ? RunAuto(AUTOPATHS[name]) : PlayRoute(RouteFile(kind, name)))
-            return true
+    ; It might be at a different hive than you picked, because servers change. After missing the cannon twice, try the others
+    others := []
+    for n in [1, 2, 3, 4, 5, 6]
+        if (n > mine)
+            others.Push(n)
+    for n in [5, 4, 3, 2, 1]
+        if (n < mine)
+            others.Push(n)
+    Loop keepGoing ? 3 : 1 {
+        if (A_Index > 1) {
+            Status("Couldn't get to " name ". Trying again in a minute")
+            Wait(60000)
+            if (!Alive())
+                return false
+            ToHive()
+        }
+        opt["hive"] := mine, missed := 0
+        Loop keepGoing ? 7 : 3 {
+            if (!WaitActive())
+                return false
+            Status((auto && UsesCannon(name) ? "Taking the cannon to " : "Walking to ") name)
+            failWhy := ""
+            if (auto ? RunAuto(AUTOPATHS[name]) : PlayRoute(RouteFile(kind, name))) {
+                if (opt["hive"] != mine) {
+                    LogLine("  you're at hive " opt["hive"] ", not " mine ", so changed it")
+                    SaveSoon()
+                    try c["hive"].Paint()
+                }
+                return true
+            }
+            if (!running)
+                break
+            Status((failWhy != "" ? failWhy : "Route interrupted") ", trying again")
+            if (failWhy = "couldn't find the cannon" && ++missed >= 2 && missed - 1 <= others.Length)
+                opt["hive"] := others[missed - 1]
+            ToHive()
+        }
+        opt["hive"] := mine
         if (!running)
             return false
-        Status((failWhy != "" ? failWhy : "Route interrupted") ", trying again")
-        ToHive()
     }
     return false
 }
@@ -4753,25 +4878,35 @@ IsAuto(kind, name) {
 ; ==================== automatic routes ====================
 ; Waits precisely. False means it was stopped, paused or you switched window
 ; With haste := true, ms is at normal speed and it finishes sooner when you're faster
-Hold(ms, haste := false) {
+Hold(ms, haste := false, &left := 0) {
     last := NowMs()
     while (ms > 0) {
-        if (!running || !Active())
+        if (!running || !Active()) {
+            left := ms
             return false
+        }
         if (ms > 20)
             Sleep 1
         now := NowMs()
-        ms -= (now - last) * (haste ? SpeedFactor() : 1)
+        ms -= (now - last) * (!haste ? 1 : ms < 150 ? speedSeen : SpeedFactor())    ; reading the speed takes a moment, so not right at the end
         last := now
     }
+    left := 0
     return true
 }
 Tiles(n) => n * 4000 / opt["speedNow"]      ; 4 studs in a tile
+; When patient is on, pausing or switching window only makes it wait, then it finishes the same walk
 HoldKeys(dirs, ms) {
-    KeysTo(dirs, "down")
-    ok := Hold(ms, true)
-    KeysTo(dirs, "up")
-    return ok
+    loop {
+        KeysTo(dirs, "down")
+        ok := Hold(ms, true, &ms)
+        KeysTo(dirs, "up")
+        if (ok || !patient || !running)
+            return ok
+        if (!WaitActive())
+            return false
+        Sleep 200
+    }
 }
 Turn(sc, times) {
     Loop times {
